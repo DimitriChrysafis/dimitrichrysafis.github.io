@@ -1,0 +1,140 @@
+\documentclass[10pt,letterpaper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[english]{babel}
+\usepackage[sfdefault,semibold]{plex-sans}
+\usepackage[semibold]{plex-mono}
+\usepackage{microtype}
+\usepackage[margin=0.58in,top=0.50in,bottom=0.48in]{geometry}
+\usepackage{enumitem}
+\usepackage[explicit]{titlesec}
+\usepackage{xcolor}
+\usepackage{hyperref}
+
+\input{glyphtounicode}
+\pdfgentounicode=1
+
+% The site's Plex typography and orange accent, adapted for a white page.
+\definecolor{ink}{HTML}{1A1A1A}
+\definecolor{muted}{HTML}{505050}
+\definecolor{hairline}{HTML}{C7C7C7}
+\definecolor{accent}{HTML}{FF3E00}
+\definecolor{linkink}{HTML}{A42C08}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=linkink,
+  urlcolor=linkink,
+  pdftitle={Dimitri Chrysafis Resume},
+  pdfauthor={Dimitri Chrysafis}
+}
+
+\setlength{\parindent}{0pt}
+\hyphenpenalty=10000
+\exhyphenpenalty=10000
+\pagestyle{empty}
+
+\titleformat{\section}[block]
+  {\ttfamily\bfseries\fontsize{10.5}{13}\selectfont}
+  {}{0pt}
+  {#1\hspace{9pt}{\color{hairline}\leaders\hrule height 3pt depth -2.6pt\hfill\kern0pt}}
+\titlespacing*{\section}{0pt}{8pt}{3.5pt}
+
+\setlist[itemize]{
+  leftmargin=11pt,
+  labelsep=5pt,
+  label=\textcolor{muted}{\textbullet},
+  topsep=1.5pt,
+  itemsep=1.2pt,
+  parsep=0pt,
+  partopsep=0pt
+}
+
+\newcommand{\detailrow}[2]{%
+  #1\hspace{0.8em}\hfill
+  \mbox{\ttfamily\fontsize{8.5}{11}\selectfont\textcolor{muted}{#2}}\par
+}
+\newcommand{\skillrow}[2]{%
+  \hangindent=6.35em
+  \makebox[6.35em][l]{\textbf{#1}}#2\par
+}
+\newcommand{\entrylink}[2]{{\fontsize{8.8}{11}\selectfont\href{#1}{#2}}}
+\newcommand{\separator}{\enspace\textcolor{muted}{\textbullet}\enspace}
+
+\begin{document}
+\color{ink}
+\raggedright
+\fontsize{10.5}{12.1}\selectfont
+
+{\color{accent}\hrule width 25pt height 1.6pt}
+\vspace{7pt}
+{\ttfamily\bfseries\fontsize{29}{34}\selectfont Dimitri Chrysafis\par}
+\vspace{3pt}
+{\ttfamily\fontsize{8.5}{12.4}\selectfont
+Madison, WI\separator dimitri.chrysafis@gmail.com\separator 650-305-9037\par
+\href{https://github.com/DimitriChrysafis}{github.com/DimitriChrysafis}\separator
+\href{https://www.linkedin.com/in/dimitri-c-b720a4368/}{linkedin.com/in/dimitri-c-b720a4368}\separator
+\href{https://dimitrichrysafis.github.io/}{dimitrichrysafis.github.io}\par}
+
+\section*{Education}
+\detailrow{\textbf{University of Wisconsin-Madison}}{Expected May 2027}
+\detailrow{B.S. Computer Science}{GPA: 3.6/4.0}
+{\fontsize{9.5}{11.8}\selectfont
+\textit{Coursework:} Algorithms, Optimization, Cryptography, Computer Engineering, Probability, Linear Algebra, Programming~II/III\par
+\textit{In progress (Fall 2026):} Computer Vision, Data Management for Data Science, Mobile Systems\par}
+
+\section*{Technical Skills}
+{\fontsize{9.7}{11.8}\selectfont
+\skillrow{Languages:}{Python, C, Rust, Swift, WGSL}
+\skillrow{Inference:}{MLX, PyTorch, llama.cpp, Apple Accelerate, Hugging Face tokenizers, 4-bit quantization, MoE expert caching}
+\skillrow{GPU \& Tools:}{Metal, WebGPU, LLDB, SwiftUI, Git}}
+
+\section*{Open Source Work}
+{\fontsize{9.4}{12.1}\selectfont
+\detailrow{\href{https://github.com/unslothai/unsloth}{\textbf{unslothai/unsloth}} (+ unsloth-zoo) \entrylink{https://github.com/pulls?q=is\%3Apr+author\%3ADimitriChrysafis+is\%3Amerged+repo\%3Aunslothai/unsloth+repo\%3Aunslothai/unsloth-zoo}{[56 merged PRs]}}{Sep 2026 to present}}
+\begin{itemize}
+\item Studio pipeline: preserve system messages, refusals, and function calls on chat import; decode spreadsheets and RAG text (UTF-16, XLS continuations); fix SSE/JSONL stream splits and S3 dataset handling
+\item Training and export: honor late-added LoRA dropout in prefix sharing, fail empty GGUF exports, guard OpenVINO on PEFT bases, propagate Ollama failures; video datasets reach MLX VLM training (unsloth-zoo)
+\end{itemize}
+
+\vspace{3.5pt}
+{\fontsize{9.4}{12.1}\selectfont
+\detailrow{\href{https://github.com/Neywa-Labs/mlx-audio}{\textbf{Neywa-Labs/mlx-audio}} \entrylink{https://github.com/Neywa-Labs/mlx-audio/pulls?q=is\%3Apr+author\%3ADimitriChrysafis+is\%3Amerged}{[6 merged PRs]}}{Sep 2026 to present}}
+\begin{itemize}
+\item Feed log-probs to \texttt{make\_sampler} so top\_p actually applies; resample client audio for streaming transcription; decode the same track ffprobe reads; exit nonzero on TTS failure
+\end{itemize}
+
+\section*{Projects}
+\detailrow{\textbf{Qwen3.8-Flash-Next NVMe Inference Engine} \entrylink{https://github.com/DimitriChrysafis/qwen3.8-flash-next}{[GitHub]}}{Aug 2026 to present}
+\begin{itemize}
+\item Built a Python runtime that runs the \textbf{125B-parameter} Qwen3.8-Flash-Next MoE (104~GB at 4-bit) on a 36~GB M3 Max by streaming routed experts from NVMe through an 8~GiB adaptive expert cache
+\item About 15 tok/s decode on an 11-token prompt; 1.1 to 1.4 tok/s once prompts outgrow the cache
+\item C port in progress: threaded expert reader, Q4 and BF16 GEMM on Apple Accelerate, gated DeltaNet and MoE layers, tokenizer and chat template
+\end{itemize}
+
+\vspace{3.5pt}
+\detailrow{\textbf{Learned Expert Prefetching for MoE Inference} \entrylink{https://github.com/DimitriChrysafis/moe-prefetch}{[GitHub]}}{Oct 2026 to present}
+\begin{itemize}
+\item Trained rank-64 per-layer heads on routing traces from 30 prompts to predict upcoming experts; top-10 recall one layer ahead is 67\% on held-out prompts, against 22\% for the engine's frequency heuristic
+\item Pinning prefetched experts until use lifts the median hit rate from 0.4\% to \textbf{54.8\%} over 8 held-out prompts and cuts median read wait per run from 37.9 s to 13.3 s; without pinning, the hit rate falls to 8\%
+\item Median decode 1.33 to 1.37 tok/s (up on 5 prompts, down on 3); generated tokens matched on 8 of 8 prompts
+\end{itemize}
+
+\vspace{3.5pt}
+\detailrow{\textbf{Interactive 3D Fluid Simulator (MLS-MPM)} \entrylink{https://dimitrichrysafis.github.io/media/post10/index.html}{[Demo]} \entrylink{https://github.com/DimitriChrysafis/3d-Volumetric-Fluid-Simulator}{[GitHub]}}{Sep 2025 to Aug 2026}
+\begin{itemize}
+\item Real-time WebGPU fluid sim running the full MLS-MPM loop (particle-to-grid scatter, grid update, grid-to-particle) as six WGSL compute passes; \textbf{400,000 particles} at about 70 fps on an M3 Max
+\item All state stays on the GPU, and mass and momentum scatter uses fixed-point atomics because WGSL has no float atomics; buffers are sized for up to 1M particles
+\item Interactive controls via dat.GUI: camera modes, tank dimensions, a wave piston (period, power, push width), and spawning new particle spheres mid-run
+\end{itemize}
+
+\vspace{3.5pt}
+\detailrow{\textbf{spackle: Local Coding Agent} \entrylink{https://github.com/DimitriChrysafis/spackle}{[GitHub]}}{Aug 2026 to Sep 2026}
+\begin{itemize}
+\item Terminal coding agent in Rust for local models (llama.cpp or any OpenAI-compatible server); sandboxed paths, refused symlink escapes, read-before-edit, and approval for writes and destructive commands
+\item On 21 repos with one planted bug each (63 runs), local Qwen3.8-27B solved 58 of 63 (\textbf{92\%}) with the read guard on, vs 60 of 63 (95\%) for gpt-5-mini; byte-compared test files caught gpt-4o-mini editing or deleting tests in 11 runs
+\end{itemize}
+
+\section*{Additional}
+\textbf{Ironman Wisconsin finisher} \entrylink{https://www.finisherpix.com/en/photos/10742/432}{https://www.finisherpix.com/en/photos/10742/432} (Sep 2026)
+
+\end{document}

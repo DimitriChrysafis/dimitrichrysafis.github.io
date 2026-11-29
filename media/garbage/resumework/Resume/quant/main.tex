@@ -1,0 +1,94 @@
+\documentclass[11pt]{article}
+\setlength{\parindent}{0pt}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage[utf8]{inputenc} 
+\usepackage[T1]{fontenc}
+\usepackage[english]{babel}
+\titlespacing*{\section}{0pt}{4pt}{2pt}
+\titleformat{\section}{\large\bfseries}{}{}{}
+\usepackage[left=1.5cm,top=1.2cm,right=1.5cm,bottom=0.8cm]{geometry}
+\usepackage{hyperref}
+\usepackage[svgnames,x11names,table]{xcolor}
+\renewcommand{\baselinestretch}{1.02}
+\setlist[itemize]{leftmargin=*, topsep=2pt, itemsep=2pt, parsep=0pt, partopsep=0pt}
+
+\sloppy
+\emergencystretch=1em
+\hyphenpenalty=10000
+\exhyphenpenalty=10000
+
+\definecolor{experienceblue}{rgb}{0.2, 0.4, 0.8}
+\definecolor{modernblue}{rgb}{0.1, 0.3, 0.6}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=modernblue,
+    filecolor=modernblue,      
+    urlcolor=modernblue,
+    pdftitle={Dimitri Chrysafis Resume},
+    pdfauthor={Dimitri Chrysafis},
+    linkbordercolor=modernblue,
+}
+
+\begin{document}
+\pagestyle{empty}
+
+\begin{center}
+\textbf{\Large Dimitri Chrysafis}\\[2pt]
+Madison, WI \textbullet \ dimitri.chrysafis@gmail.com \textbullet \ 650-305-9037\\
+\href{https://github.com/DimitriChrysafis}{github.com/DimitriChrysafis} \textbullet \ \href{https://www.linkedin.com/in/dimitri-c-b720a4368/}{linkedin.com/in/dimitri-c-b720a4368} \textbullet \ \href{https://dimitrichrysafis.github.io/}{dimitrichrysafis.github.io}
+\end{center}
+
+\section*{\textcolor{modernblue}{\large Education}}
+\textbf{University of Wisconsin-Madison} \hfill \textcolor{experienceblue}{\small Expected Fall 2027}\\
+B.S. Computer Science \hfill GPA: 3.7/4.0\\
+\small{\textit{Coursework:} Probability, Linear Algebra, Optimization, Algorithms, Cryptography, Intro to Computer Engineering, Programming II and III. \textit{In progress:} Mobile Systems, Computer Vision, Data Management}\normalsize
+
+\section*{\textcolor{modernblue}{\large Projects}}
+\noindent\textbf{Learned Expert Prefetching for MoE Inference} \href{https://github.com/DimitriChrysafis/moe-prefetch}{[GitHub]} \hfill \textcolor{experienceblue}{\small Oct 2026 to Present}
+\begin{itemize}
+\item Trained rank-64 per-layer heads on routing traces from 30 prompts (all 48 MoE layers); top-10 recall one layer ahead is \textbf{67\%} on held-out prompts, against 22\% for the engine's frequency heuristic and 63\% for the target layer's own router
+\item Pinning prefetched experts until they are used lifts the median prefetch hit rate from 0.4\% to 54.8\% over 8 held-out prompts; without pinning, the hit rate falls to 8\% and decode is slower than baseline
+\item Median read wait per run fell from 37.9 s to 13.3 s (65\% less), with identical generated tokens on 8 of 8 prompts; median decode stayed flat at 1.33 to 1.37 tok/s, up on 5 prompts and down on 3
+\item A trace-driven simulator predicted 1.54 to 3.68 tok/s for a split-read change; the real model gained about 7\%, so simulated gains did not transfer
+\end{itemize}
+
+\vspace{1pt}
+\noindent\textbf{Qwen3.8-Flash-Next NVMe Inference Engine} \href{https://github.com/DimitriChrysafis/qwen3.8-flash-next}{[GitHub]} \hfill \textcolor{experienceblue}{\small Aug 2026 to Present}
+\begin{itemize}
+\item Runs a 180B-parameter MoE (104~GB at 4-bit) on a 36~GB M3 Max by streaming routed experts from NVMe through an 8 GiB adaptive expert cache
+\item Decodes at \textbf{1.33 tok/s} on a 64-token run; short prompts (11 tokens) reach about 15 tok/s, while medium and long prompts run at 1.1 to 1.4 tok/s because they need more experts than the cache holds
+\item C port in progress: threaded expert reader, Q4 and BF16 GEMM on Apple Accelerate, gated DeltaNet and MoE layers
+\end{itemize}
+
+\vspace{1pt}
+\noindent\textbf{spackle: Rust Coding Agent for Local Models} \href{https://github.com/DimitriChrysafis/spackle}{[GitHub]} \hfill \textcolor{experienceblue}{\small Aug 2026 to Present}
+\begin{itemize}
+\item Terminal coding agent for local models with a read-before-edit guard and approval for writes
+\item Graded on 21 repos with one planted bug each, 3 runs per repo (63 runs); a byte-for-byte check on protected test files counts any run that edits tests as unsolved
+\item Local Qwen3.8-27B solves \textbf{92\%} (58/63), or 90\% with the read guard off; gpt-5-mini solves 95\% (60/63). Twelve Qwen runs died on Metal backend stalls and were re-run once, so the first pass was 47/63
+\item gpt-4o-mini edited protected tests in 11 of 63 runs; with the check it scores 12/63 (19\%), against 25/63 (40\%) under the earlier grader
+\end{itemize}
+
+\vspace{1pt}
+\noindent\textbf{Interactive 3D Fluid Simulator (MLS-MPM)} \href{https://dimitrichrysafis.github.io/media/post10/index.html}{[Demo]} \href{https://github.com/DimitriChrysafis/3d-Volumetric-Fluid-Simulator}{[GitHub]} \hfill \textcolor{experienceblue}{\small Sep 2025 to Aug 2026}
+\begin{itemize}
+\item WebGPU fluid simulator with 400,000 particles at about 70 fps on an M3 Max; particle-to-grid scatter uses fixed-point integer atomics because WGSL has no float atomics
+\end{itemize}
+
+\section*{\textcolor{modernblue}{\large Technical Skills}}
+\small{\textbf{Languages:} C, C++, Rust, Python\\
+\textbf{Systems \& ML:} MLX, PyTorch, Apple Accelerate, Metal, llama.cpp, 4-bit quantization, WebGPU/WGSL\\
+\textbf{Methods:} Trace-driven simulation, held-out evaluation, ablation studies, low-rank heads, tamper-checked grading\\
+\textbf{Tools:} Git}
+\normalsize
+
+\section*{\textcolor{modernblue}{\large Open Source}}
+\noindent\textbf{rohitg00/agentmemory} \href{https://github.com/rohitg00/agentmemory/pull/1243}{[PR]} \hfill \textcolor{experienceblue}{\small Oct 2026}
+\begin{itemize}
+\item Merged a fix for \texttt{mem::reflect} skipping disconnected graph groups (reporter measured 2.8x on 5,128 nodes)
+\item Merged PR \#1591 so deleting a memory also removes its facet rows, which stops facet queries from returning deleted targets
+\end{itemize}
+
+\end{document}

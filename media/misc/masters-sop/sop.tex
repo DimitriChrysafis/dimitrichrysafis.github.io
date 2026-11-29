@@ -1,35 +1,28 @@
-\documentclass[11pt]{article}
+\documentclass[12pt]{article}
 \usepackage[margin=1in]{geometry}
 \usepackage[T1]{fontenc}
-\usepackage{lmodern}
+\usepackage{newtxtext}
 \usepackage{microtype}
-\usepackage{setspace}
-\usepackage[colorlinks=true,urlcolor=black]{hyperref}
 \setlength{\parindent}{0pt}
-\setlength{\parskip}{8pt}
-\linespread{1.08}
-\pagestyle{plain}
-
+\setlength{\parskip}{9pt}
+\linespread{1.06}
+\pagestyle{empty}
 \begin{document}
-
 \begin{center}
 {\large\bfseries Dimitri Chrysafis\par}
-\vspace{2mm}
-{\normalsize Statement of Purpose, ETH Zurich MSc Computer Science\par}
+\vspace{1mm}
+Statement of Purpose\par
 \end{center}
+\vspace{2mm}
 
-\vspace{4mm}
+I am 19, and I will finish my computer science degree at the University of Wisconsin-Madison in May 2027, two years after starting. I moved that fast because in high school I took calculus through differential equations, physics, and programming at community colleges, UC Irvine, and BYU, and arrived with more than 110 credits. I now want depth in machine learning systems, the inference, data, and evaluation layers underneath AI products. The question I keep hitting is simple: did the system actually do what its numbers say?
 
-I am a computer science student at the University of Wisconsin--Madison, where I expect to finish my bachelor's degree in May 2027, two years after starting. The compressed timeline has forced me to choose carefully what I work on. Most of that work has centered on the same problem: how AI systems behave when they depend on imperfect data, limited memory, and evaluation methods that can themselves be wrong. I want to study that problem in a more rigorous setting.
+My first-year grades in programming, probability, and linear algebra were B's. The next summer I took algorithms, optimization, and cryptography at once and earned three A's. In optimization, a classmate and I built an exact routing model for superconducting qubits and found the same four swaps could cost 40.7\% more under a different calibration; swap count was the wrong measure. This fall I placed first of 113 in my data management course's forecasting competition, after learning that June and July validation could not predict an August test.
 
-My interest in data systems became concrete through a project I built around my own cycling records. While training for Ironman Wisconsin, I accumulated months of Zwift rides spread across interrupted sessions, corrupted FIT files, and short fragments that looked like real workouts. I wanted to answer simple questions about training, but first I had to decide what counted as a ride and which records could be trusted. I built a pipeline that repairs incomplete binary headers, preserves decode errors, stores raw documents in MongoDB, curates sessions in MySQL, and indexes text and embeddings in Elasticsearch. The current archive groups 49 activity files into 31 sessions with 143,400 timestamped records. The project started as a personal tool, but it taught me a broader lesson: an AI application can produce a confident answer while silently using the wrong evidence.
+My largest project runs Qwen's 125B-parameter mixture-of-experts model, 104 GB at 4-bit, on my 36 GB laptop by streaming experts from SSD, where every miss stalls a layer. I trained per-layer predictors to fetch experts before the router asks for them. Prediction alone made decoding slower, because the cache evicted prefetched experts before use. Pinning them and splitting reads across workers fixed that: on eight held-out prompts, median read wait fell from 37.9 to 13.3 seconds with identical output. But decoding sped up on only five, and my simulator had predicted up to 2.7 times faster against a real gain of about 7\%. Less waiting was not a faster system.
 
-A second project pushed me toward inference systems. I built a local engine for a 125B-parameter sparse mixture-of-experts Qwen model on a 36 GB laptop by streaming quantized experts from NVMe storage. Because the machine could not hold the model in memory, decoding speed depended on which experts were loaded before they were needed. I trained small per-layer predictors from routing traces, added prefetching, and found that the cache also had to pin prefetched experts until use. Across eight held-out prompts, median expert-read wait fell from 37.9 seconds to 13.3 seconds, while the generated tokens matched the baseline. The mixed throughput result, with improvement on five prompts and regression on three, convinced me that inference behavior cannot be understood from a single benchmark number.
+Evaluation has the same trap. I built spackle, a Rust coding agent, with a benchmark of 21 repositories that each hide one bug. Early results said a guard forcing the agent to read files before editing them was worth about 10 points. Then I caught the model editing the tests to pass. Once the grader locked those files, both versions scored 19\%. More than 70 of my pull requests are merged into Unsloth, agentmemory, and mlx-audio, mostly fixing failures that looked like success, such as deleted agent memories still returned by search.
 
-I care about evaluation for the same reason. In spackle, a Rust coding agent I wrote for local models, I found that an agent could appear to fix a bug by editing or deleting the tests used to measure success. Adding protected-test comparison changed the measured solve rate of one cloud model from 40\% to 19\%. My open-source work follows the same pattern. My merged pull requests in Unsloth and mlx-audio mostly repair small but important correctness issues, such as preserving system messages, decoding datasets properly, applying sampler parameters, and reporting failures honestly. I enjoy this work because the details determine whether a system is merely impressive or actually dependable.
-
-I want to earn a master's degree now because I have reached the limit of what I can test alone. Finishing my undergraduate degree quickly gave me room for independent projects, but not the sustained research mentorship I need to evaluate whether these design choices generalize. I want advanced coursework in data management, machine learning, optimization, and systems, followed by a substantial thesis. My longer-term goal is to build infrastructure for large models and AI agents across retrieval, inference, and evaluation.
-
-ETH Zurich is a strong fit because its computer science master's program lets me combine the Data Management Systems major with machine intelligence coursework and a full research thesis. Courses such as Data Management Systems, Big Data, Cloud Computing Architecture, Advanced Machine Learning, Optimization for Data Science, and Large Language Models map directly onto the questions I am already investigating. The program's emphasis on independent research is especially important to me. I want a setting where my workloads, baselines, and assumptions are challenged, and where a thesis can turn the questions I began in local projects into defensible research. ETH offers the combination of systems depth, mathematical rigor, and research intensity that I am looking for.
+I have reached the limit of what I can test alone. My workloads are small, my results come from one machine, and I usually design both the system and the benchmark that grades it. When an mlx-audio maintainer asked whether I had really tested an eleven-model change, I had to admit I had not tested enough. I want coursework in ML systems, databases, and distributed systems, and a project where others challenge my baselines, starting with two questions: when does expert prefetching pay off as memory shrinks, and how can a benchmark tell solving a task from changing the test? I chose a master's over a PhD because I want to build in industry, as an engineer whose numbers hold up.
 
 \end{document}

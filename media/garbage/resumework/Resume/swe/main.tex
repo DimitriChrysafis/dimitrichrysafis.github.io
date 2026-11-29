@@ -1,0 +1,100 @@
+\documentclass[11pt]{article}
+\setlength{\parindent}{0pt}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage[utf8]{inputenc} 
+\usepackage[T1]{fontenc}
+\usepackage[english]{babel}
+\titlespacing*{\section}{0pt}{4pt}{2pt}
+\titleformat{\section}{\large\bfseries}{}{}{}
+\usepackage[left=1.5cm,top=1.2cm,right=1.5cm,bottom=0.8cm]{geometry}
+\usepackage{hyperref}
+\usepackage[svgnames,x11names,table]{xcolor}
+\renewcommand{\baselinestretch}{1.0}
+\setlist[itemize]{leftmargin=*, topsep=2pt, itemsep=2pt, parsep=0pt, partopsep=0pt}
+
+\sloppy
+\emergencystretch=1em
+\hyphenpenalty=10000
+\exhyphenpenalty=10000
+
+\definecolor{experienceblue}{rgb}{0.2, 0.4, 0.8}
+\definecolor{modernblue}{rgb}{0.1, 0.3, 0.6}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=modernblue,
+    filecolor=modernblue,      
+    urlcolor=modernblue,
+    pdftitle={Dimitri Chrysafis Resume},
+    pdfauthor={Dimitri Chrysafis},
+    linkbordercolor=modernblue,
+}
+
+\begin{document}
+\pagestyle{empty}
+
+\begin{center}
+\textbf{\Large Dimitri Chrysafis}\\[2pt]
+Madison, WI \textbullet \ dimitri.chrysafis@gmail.com \textbullet \ 650-305-9037\\
+\href{https://github.com/DimitriChrysafis}{github.com/DimitriChrysafis} \textbullet \ \href{https://www.linkedin.com/in/dimitri-c-b720a4368/}{linkedin.com/in/dimitri-c-b720a4368} \textbullet \ \href{https://dimitrichrysafis.github.io/}{dimitrichrysafis.github.io}
+\end{center}
+
+\section*{\textcolor{modernblue}{\large Education}}
+\textbf{University of Wisconsin-Madison} \hfill \textcolor{experienceblue}{\small Expected Fall 2027}\\
+B.S. Computer Science \hfill GPA: 3.7/4.0\\
+\small{\textit{Coursework:} Algorithms, Optimization, Cryptography, Computer Engineering, Probability, Linear Algebra, Programming II and III\\
+\textit{In progress:} Mobile Systems, Computer Vision, Data Management for Data Science}\normalsize
+
+\section*{\textcolor{modernblue}{\large Technical Skills}}
+\small{\textbf{Languages:} Rust, Python, C, C++, TypeScript, Swift\\
+\textbf{Tools and frameworks:} WebGPU/WGSL, SwiftUI, llama.cpp, MLX, PyTorch, LLDB, Git}
+\normalsize
+
+\section*{\textcolor{modernblue}{\large Projects}}
+\noindent\textbf{spackle: Local Coding Agent} \href{https://github.com/DimitriChrysafis/spackle}{[GitHub]} \hfill \textcolor{experienceblue}{\small Aug 2026 to Present}
+\begin{itemize}
+\item Rust terminal agent for local models with read, list, grep, write, edit, and run\_command tools; drives a llama.cpp server or any OpenAI-compatible endpoint
+\item Sandboxed: paths stay inside the repo and symlink escapes are refused, a file must be read before it is edited, and writes and destructive or network commands need approval
+\item Eval on 21 repos with one planted bug each, 3 runs per repo (63 runs): local Qwen3.8-27B solves \textbf{92\%} (58/63) with the read guard on, and gpt-5-mini solves 95\% (60/63); 12 runs stalled on the Metal backend and were re-run once
+\item Grader compares protected test files byte for byte, so gpt-4o-mini drops from 40\% to 19\% (12/63); 11 of 63 runs edited or deleted tests
+\end{itemize}
+
+\vspace{1pt}
+\noindent\textbf{Interactive 3D Fluid Simulator (MLS-MPM)} \href{https://dimitrichrysafis.github.io/media/post10/index.html}{[Demo]} \href{https://github.com/DimitriChrysafis/3d-Volumetric-Fluid-Simulator}{[GitHub]} \hfill \textcolor{experienceblue}{\small Sep 2025 to Aug 2026}
+\begin{itemize}
+\item Real-time 3D fluid simulator in WebGPU: 400,000 particles at \textbf{70 fps} in Chromium on an M3 Max, running in the browser with no install
+\item All particle and grid state stays on the GPU, with six compute kernels per substep
+\item Particle-to-grid scatter of mass and momentum uses fixed-point integer atomics, since WGSL has no float atomics; a second pass reads grid density to apply pressure and viscosity
+\end{itemize}
+
+\vspace{1pt}
+\noindent\textbf{Zwift Shifter} \href{https://github.com/DimitriChrysafis/ZwiftShifter}{[GitHub]} \href{https://dimitrichrysafis.github.io/#post/post12.md}{[Blog]} \hfill \textcolor{experienceblue}{\small Aug 2026}
+\begin{itemize}
+\item Reverse-engineered the Zwift Click v2 Bluetooth protocol from Zwift's logs and LLDB, isolating the \textbf{2 bits} in its 32-bit button map that shift gears up and down
+\item SwiftUI macOS app injects a dylib into Zwift and feeds button packets to its Bluetooth bridge with 80 ms press and release timing, so each click is one shift
+\end{itemize}
+
+\vspace{1pt}
+\noindent\textbf{Qwen3.8-Flash-Next NVMe Inference Engine} \href{https://github.com/DimitriChrysafis/qwen3.8-flash-next}{[GitHub]} \hfill \textcolor{experienceblue}{\small Aug 2026 to Present}
+\begin{itemize}
+\item Built a Python runtime that runs the \textbf{180B-parameter} Qwen3.8-Flash-Next MoE (104 GB at 4-bit) on a 36 GB M3 Max by streaming routed experts from NVMe through an 8 GiB adaptive expert cache
+\item Decodes at 1.33 tok/s on a 64-token run and 1.1 to 1.4 tok/s on medium and long prompts; C port in progress
+\end{itemize}
+
+\vspace{1pt}
+\noindent\textbf{Learned Expert Prefetching for MoE Inference} \href{https://github.com/DimitriChrysafis/moe-prefetch}{[GitHub]} \hfill \textcolor{experienceblue}{\small Oct 2026 to Present}
+\begin{itemize}
+\item Per-layer predictors reach \textbf{67\%} top-10 recall one layer ahead, vs 22\% for the engine's frequency heuristic
+\item Median prefetch hit rate rose from 0.4\% to 54.8\% and median read wait fell from 37.9 s to 13.3 s, with decode flat at 1.33 to 1.37 tok/s
+\item Generated tokens identical on 8 of 8 held-out prompts
+\end{itemize}
+
+\section*{\textcolor{modernblue}{\large Open Source}}
+\noindent\textbf{rohitg00/agentmemory} \href{https://github.com/rohitg00/agentmemory/pull/1243}{[PR]} \hfill \textcolor{experienceblue}{\small Oct 2026}
+\begin{itemize}
+\item Merged PR \#1243, fixing \texttt{mem::reflect} skipping disconnected graph groups; the issue reporter measured 2.8x on their 5,128-node benchmark
+\item Merged PR \#1591, removing orphaned facet rows across all six memory deletion paths so facet queries stop returning deleted targets
+\end{itemize}
+
+\end{document}
