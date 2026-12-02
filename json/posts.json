@@ -1,16 +1,4 @@
 [
-  {
-    "title": "Making a Mac Shifter for Zwift",
-    "filename": "post12.md",
-    "date": "2026-11-10",
-    "author": "Post 12",
-    "bio": "No Click, no debugger: my Mac pretends to be a LAN shifting controller and changes the real gear in Zwift.",
-    "imageHash": "zwift-shifter",
-    "categories": [
-      "Networking",
-      "Computer"
-    ]
-  },
   /* Temporarily hidden: X-Lab Power Meter
   {
     "title": "X-Lab Power Meter",
@@ -50,6 +38,18 @@
     ],
     "demoUrl": "media/post9/index.html",
     "imageHash": "e3bb3bfb"
+  },
+  {
+    "title": "Making a Mac Shifter for Zwift",
+    "filename": "post12.md",
+    "date": "2026-11-10",
+    "author": "Post 12",
+    "bio": "No Click, no debugger: my Mac pretends to be a LAN shifting controller and changes the real gear in Zwift.",
+    "imageHash": "zwift-shifter",
+    "categories": [
+      "Networking",
+      "Computer"
+    ]
   },
   {
     "title": "Sphere Packing",
