@@ -79,32 +79,32 @@ Madison, WI\separator dimitri.chrysafis@gmail.com\separator 650-305-9037\par
 \detailrow{\textbf{University of Wisconsin-Madison}}{Expected May 2027}
 \detailrow{B.S. Computer Science}{GPA: 3.7/4.0}
 {\fontsize{9.5}{11.8}\selectfont
-\textit{Coursework:} Algorithms, Optimization, Cryptography, Computer Engineering, Probability, Linear Algebra, Programming~II/III\par
+\textit{Coursework:} Algorithms, Optimization, Cryptography, Computer Engineering, Probability, Linear Algebra\par
 \textit{In progress (Fall 2026):} Computer Vision, Data Management for Data Science, Mobile Systems\par}
 
 \section*{Open Source Work}
 {\fontsize{9.4}{12.1}\selectfont
 \detailrow{\href{https://github.com/unslothai/unsloth}{\textbf{unslothai/unsloth}} (+ unsloth-zoo) \entrylink{https://github.com/pulls?q=is\%3Apr+author\%3ADimitriChrysafis+is\%3Amerged+repo\%3Aunslothai/unsloth+repo\%3Aunslothai/unsloth-zoo}{[62 merged PRs]}}{Sep 2026 to present}}
 \begin{itemize}
-\item \textbf{Studio data integrity:} Preserved chat roles and tool calls, CSV and Office text, and S3 audio paths during import. Repaired lost events in streamed responses.
-\item \textbf{Training support:} Fixed LoRA dropout handling and finetuning state across models, matched Mistral and Phi-3 chat templates, and enabled video datasets for MLX vision-language training.
-\item \textbf{Export and runtime:} Isolated TorchAO checkpoints, rejected invalid GGUF and OpenVINO exports and unsupported vLLM adapters, and added a guarded retry for ROCm llama-server crashes.
+\item \textbf{Studio data integrity:} Prevented loss of chat roles, tool calls, CSV and Office text, and S3 audio paths across import and streaming pipelines.
+\item \textbf{Training compatibility:} Fixed LoRA dropout handling and finetuning state isolation, corrected Mistral and Phi-3 chat templates, and enabled video datasets for MLX vision-language training.
+\item \textbf{Export and runtime reliability:} Isolated TorchAO checkpoints, added explicit failures for invalid GGUF, OpenVINO, and vLLM configurations, and recovered ROCm llama-server startup crashes.
 \end{itemize}
 
 \vspace{3.5pt}
 {\fontsize{9.4}{12.1}\selectfont
 \detailrow{\href{https://github.com/Neywa-Labs/mlx-audio}{\textbf{Neywa-Labs/mlx-audio}} \entrylink{https://github.com/Neywa-Labs/mlx-audio/pulls?q=is\%3Apr+author\%3ADimitriChrysafis+is\%3Amerged}{[8 merged PRs]}}{Sep 2026 to present}}
 \begin{itemize}
-\item \textbf{Sampling correctness:} Restored \texttt{top\_p} filtering by passing log-probs through; fixed logit/probability mixups, repetition penalties, and temperature 0 decoding.
-\item \textbf{Audio pipeline:} Resampled live transcription to model rates and fixed convolution state across chunk boundaries; kept silent audio finite and corrected float16, bfloat16, and PCM writes.
-\item \textbf{Media selection and failure handling:} Decoded the same track ffprobe reports and made TTS generation failures exit nonzero instead of silently succeeding.
+\item \textbf{Sampling correctness:} Restored \texttt{top\_p} filtering and fixed logits/probability handling, repetition penalties, and temperature-zero decoding.
+\item \textbf{Audio pipeline:} Fixed transcription resampling, chunk-boundary convolution state, PCM and bfloat16 writes, and silent-input NaNs.
+\item \textbf{Failure handling:} Corrected ffprobe track selection and TTS failure exit codes.
 \end{itemize}
 
 \section*{Projects}
 \detailrow{\textbf{Qwen3.8-Flash-Next NVMe Inference Engine} \entrylink{https://github.com/DimitriChrysafis/qwen3.8-flash-next}{[GitHub]}}{Aug 2026 to present}
 \begin{itemize}
 \item Built a Python runtime that runs the \textbf{125B-parameter} Qwen3.8-Flash-Next MoE (104~GB at 4-bit) on a 36~GB M3 Max by streaming routed experts from NVMe through an 8~GiB adaptive expert cache
-\item About 15 tok/s decode on an 11-token prompt; 1.1 to 1.4 tok/s once prompts outgrow the cache
+\item Benchmarked at 15 tok/s for cache-resident decode and 1.1 to 1.4 tok/s for longer prompts once expert reads spill to NVMe
 \item C port in progress: threaded expert reader, Q4 and BF16 GEMM on Apple Accelerate, gated DeltaNet and MoE layers, tokenizer and chat template
 \end{itemize}
 
@@ -112,8 +112,8 @@ Madison, WI\separator dimitri.chrysafis@gmail.com\separator 650-305-9037\par
 \detailrow{\textbf{Learned Expert Prefetching for MoE Inference} \entrylink{https://github.com/DimitriChrysafis/moe-prefetch}{[GitHub]}}{Oct 2026 to present}
 \begin{itemize}
 \item Trained rank-64 per-layer heads on routing traces from 30 prompts to predict upcoming experts; top-10 recall one layer ahead is 67\% on held-out prompts, against 22\% for the engine's frequency heuristic
-\item Pinning prefetched experts until use lifts the median hit rate from 0.4\% to \textbf{54.8\%} over 8 held-out prompts and cuts median read wait per run from 37.9 s to 13.3 s; without pinning, the hit rate falls to 8\%
-\item Median decode 1.33 to 1.37 tok/s (up on 5 prompts, down on 3); generated tokens matched on 8 of 8 prompts
+\item Pinning prefetched experts until use lifts the median hit rate from 0.4\% to \textbf{54.8\%} over 8 held-out prompts; without pinning, the hit rate falls to 8\%
+\item Cut median expert-read wait from 37.9 s to 13.3 s with matching generated tokens on all 8 held-out prompts; median throughput improved slightly
 \end{itemize}
 
 \vspace{3.5pt}
@@ -128,7 +128,8 @@ Madison, WI\separator dimitri.chrysafis@gmail.com\separator 650-305-9037\par
 \detailrow{\textbf{spackle: Local Coding Agent} \entrylink{https://github.com/DimitriChrysafis/spackle}{[GitHub]}}{Aug 2026 to Sep 2026}
 \begin{itemize}
 \item Terminal coding agent in Rust for local models (llama.cpp or any OpenAI-compatible server); sandboxed paths, refused symlink escapes, read-before-edit, and approval for writes and destructive commands
-\item On 21 repos with one planted bug each (63 runs), local Qwen3.8-27B solved 58 of 63 (\textbf{92\%}) with the read guard on, vs 60 of 63 (95\%) for gpt-5-mini; byte-compared test files caught gpt-4o-mini editing or deleting tests in 11 runs
+\item On 21 repos with one planted bug each (63 runs), local Qwen3.8-27B solved 58 of 63 (\textbf{92\%}) with the read guard on, vs 60 of 63 (95\%) for gpt-5-mini
+\item Built a byte-level test-integrity harness that detected 11 cases of gpt-4o-mini editing or deleting benchmark tests
 \end{itemize}
 
 \end{document}
