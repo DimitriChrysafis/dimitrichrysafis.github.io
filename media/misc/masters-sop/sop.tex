@@ -1,0 +1,30 @@
+\documentclass[12pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{newtxtext}
+\usepackage{microtype}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{9pt}
+\linespread{1.06}
+\pagestyle{empty}
+\begin{document}
+\begin{center}
+{\large\bfseries Dimitri Chrysafis\par}
+\vspace{1mm}
+Statement of Purpose\par
+\end{center}
+\vspace{2mm}
+
+I want to build machine learning systems whose efficiency and reliability hold up under real workloads. My projects center on memory-constrained inference and system evaluation. I expect to finish my computer science degree at the University of Wisconsin-Madison in May 2027, two years after starting. In high school, I took calculus through differential equations, physics, and programming at community colleges and UC Irvine, entering with more than 110 credits.
+
+In an optimization project, a classmate and I found that the same four swaps in an exact superconducting-qubit routing model could cost 40.7\% more under a different calibration. Swap count alone concealed the real cost. I encountered a similar issue in a forecasting competition, where I placed first among 113 after recognizing that June and July validation data did not predict August performance.
+
+My largest project streams experts from SSD to run Qwen's 125B-parameter mixture-of-experts model, 104 GB at 4-bit, on my 36 GB laptop. I trained per-layer predictors to fetch experts before the router requested them, but prefetching initially slowed decoding because the cache evicted experts before use. Pinning prefetched experts in the cache and splitting reads across workers lowered median per-prompt read wait from 37.9 to 13.3 seconds across eight held-out prompts with identical output, yet only five of eight decoded faster. A simulator predicted up to 3.68 tokens per second from split reads; the real model gained about 7\%. The gap taught me to measure both the targeted bottleneck and end-to-end decoding performance before calling a system faster.
+
+Evaluation became a systems problem in spackle, my Rust coding agent. On a benchmark of 21 repositories, each hiding one bug, gpt-4o-mini appeared to solve 40\% until I caught it editing its tests. Locking those files reduced the score to 19\%; a read-before-edit guard made no difference. Without that protection, the benchmark could measure test manipulation instead of bug fixing.
+
+Open-source work put the same problem in other people's systems. More than 70 of my pull requests have been merged across Unsloth, agentmemory, and mlx-audio. My fixes addressed Studio import and streaming data loss, LoRA dropout handling, invalid exports, sampling and transcription errors, convolution state across chunks, failure exit codes, and deleted or superseded memories returned by search. The common thread was apparent success hiding lost, corrupted, or incorrect data.
+
+My results are limited by one machine, small workloads, and benchmarks I usually design alongside the system itself. Graduate training in ML systems, databases, and distributed systems would let me test whether optimizations generalize across architectures and workloads, design statistically sound evaluations, and reason about broader systems tradeoffs. With others challenging my baselines, I want to pursue two connected questions: when predictive scheduling and expert prefetching pay off as memory shrinks, and how to make benchmark results robust and reproducible. Both ask what improved, under which constraints, and whether the result survives independent repetition. I want to bring that discipline to industry, building systems whose improvements withstand scrutiny.
+
+\end{document}
