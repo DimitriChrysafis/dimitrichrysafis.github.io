@@ -77,30 +77,27 @@ Madison, WI\separator dimitri.chrysafis@gmail.com\separator 650-305-9037\par
 
 \section*{Education}
 \detailrow{\textbf{University of Wisconsin-Madison}}{Expected May 2027}
-\detailrow{B.S. Computer Science}{GPA: 3.6/4.0}
+\detailrow{B.S. Computer Science}{GPA: 3.7/4.0}
 {\fontsize{9.5}{11.8}\selectfont
 \textit{Coursework:} Algorithms, Optimization, Cryptography, Computer Engineering, Probability, Linear Algebra, Programming~II/III\par
 \textit{In progress (Fall 2026):} Computer Vision, Data Management for Data Science, Mobile Systems\par}
 
-\section*{Technical Skills}
-{\fontsize{9.7}{11.8}\selectfont
-\skillrow{Languages:}{Python, C, Rust, Swift, WGSL}
-\skillrow{Inference:}{MLX, PyTorch, llama.cpp, Apple Accelerate, Hugging Face tokenizers, 4-bit quantization, MoE expert caching}
-\skillrow{GPU \& Tools:}{Metal, WebGPU, LLDB, SwiftUI, Git}}
-
 \section*{Open Source Work}
 {\fontsize{9.4}{12.1}\selectfont
-\detailrow{\href{https://github.com/unslothai/unsloth}{\textbf{unslothai/unsloth}} (+ unsloth-zoo) \entrylink{https://github.com/pulls?q=is\%3Apr+author\%3ADimitriChrysafis+is\%3Amerged+repo\%3Aunslothai/unsloth+repo\%3Aunslothai/unsloth-zoo}{[61 merged PRs]}}{Sep 2026 to present}}
+\detailrow{\href{https://github.com/unslothai/unsloth}{\textbf{unslothai/unsloth}} (+ unsloth-zoo) \entrylink{https://github.com/pulls?q=is\%3Apr+author\%3ADimitriChrysafis+is\%3Amerged+repo\%3Aunslothai/unsloth+repo\%3Aunslothai/unsloth-zoo}{[62 merged PRs]}}{Sep 2026 to present}}
 \begin{itemize}
-\item Studio pipeline: preserve system messages, refusals, and function calls on chat import; decode spreadsheets and RAG text (UTF-16, XLS continuations); fix SSE/JSONL stream splits and S3 dataset handling
-\item Training and export: honor late-added LoRA dropout in prefix sharing, fail empty GGUF exports, guard OpenVINO on PEFT bases, propagate Ollama failures; video datasets reach MLX VLM training (unsloth-zoo)
+\item \textbf{Studio data integrity:} Preserved chat roles and tool calls, CSV and Office text, and S3 audio paths during import. Repaired lost events in streamed responses.
+\item \textbf{Training support:} Fixed LoRA dropout handling and finetuning state across models, matched Mistral and Phi-3 chat templates, and enabled video datasets for MLX vision-language training.
+\item \textbf{Export and runtime:} Isolated TorchAO checkpoints, rejected invalid GGUF and OpenVINO exports and unsupported vLLM adapters, and added a guarded retry for ROCm llama-server crashes.
 \end{itemize}
 
 \vspace{3.5pt}
 {\fontsize{9.4}{12.1}\selectfont
 \detailrow{\href{https://github.com/Neywa-Labs/mlx-audio}{\textbf{Neywa-Labs/mlx-audio}} \entrylink{https://github.com/Neywa-Labs/mlx-audio/pulls?q=is\%3Apr+author\%3ADimitriChrysafis+is\%3Amerged}{[8 merged PRs]}}{Sep 2026 to present}}
 \begin{itemize}
-\item Feed log-probs to \texttt{make\_sampler} so top\_p actually applies; resample client audio for streaming transcription; decode the same track ffprobe reads; exit nonzero on TTS failure
+\item \textbf{Sampling correctness:} Restored \texttt{top\_p} filtering by passing log-probs through; fixed logit/probability mixups, repetition penalties, and temperature 0 decoding.
+\item \textbf{Audio pipeline:} Resampled live transcription to model rates and fixed convolution state across chunk boundaries; kept silent audio finite and corrected float16, bfloat16, and PCM writes.
+\item \textbf{Media selection and failure handling:} Decoded the same track ffprobe reports and made TTS generation failures exit nonzero instead of silently succeeding.
 \end{itemize}
 
 \section*{Projects}
@@ -133,8 +130,5 @@ Madison, WI\separator dimitri.chrysafis@gmail.com\separator 650-305-9037\par
 \item Terminal coding agent in Rust for local models (llama.cpp or any OpenAI-compatible server); sandboxed paths, refused symlink escapes, read-before-edit, and approval for writes and destructive commands
 \item On 21 repos with one planted bug each (63 runs), local Qwen3.8-27B solved 58 of 63 (\textbf{92\%}) with the read guard on, vs 60 of 63 (95\%) for gpt-5-mini; byte-compared test files caught gpt-4o-mini editing or deleting tests in 11 runs
 \end{itemize}
-
-\section*{Additional}
-\textbf{Ironman Wisconsin finisher} \entrylink{https://www.finisherpix.com/en/photos/10742/432}{https://www.finisherpix.com/en/photos/10742/432} (Sep 2026)
 
 \end{document}
