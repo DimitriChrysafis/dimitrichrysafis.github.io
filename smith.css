@@ -351,36 +351,43 @@ body.resume-active #main-content {
     border: 0;
 }
 
-body.post12-active .content {
+body.post12-active .content,
+body.post13-active .content {
     padding: 20px 20px 64px;
 }
 
-body.post12-active .post12-page {
+body.post12-active .post12-page,
+body.post13-active .post13-page {
     margin: 20px auto;
 }
 
-.post12-page {
+.post12-page,
+.post13-page {
     max-width: 920px;
     padding: 48px;
 }
 
-.post12-page .post-header h1 {
+.post12-page .post-header h1,
+.post13-page .post-header h1 {
     font-size: 32px;
     letter-spacing: -1.2px;
 }
 
-.post12-content {
+.post12-content,
+.post13-content {
     --post12-soft: #f7f7f5;
     font-size: 15px;
     line-height: 1.75;
 }
 
-.post12-content > p {
+.post12-content > p,
+.post13-content > p {
     max-width: 72ch;
     margin: 0 0 22px;
 }
 
-.post12-content h2 {
+.post12-content h2,
+.post13-content h2 {
     margin: 64px 0 20px;
     padding-top: 22px;
     border-top: 1px solid #d9d9d9;
@@ -388,13 +395,15 @@ body.post12-active .post12-page {
     letter-spacing: -0.8px;
 }
 
-.post12-content h3 {
+.post12-content h3,
+.post13-content h3 {
     margin: 36px 0 14px;
     font-size: 17px;
     letter-spacing: -0.2px;
 }
 
-.post12-content pre {
+.post12-content pre,
+.post13-content pre {
     margin: 24px 0 30px;
     padding: 18px 20px;
     overflow-x: auto;
@@ -403,11 +412,13 @@ body.post12-active .post12-page {
     line-height: 1.5;
 }
 
-.post12-content :not(pre) > code {
+.post12-content :not(pre) > code,
+.post13-content :not(pre) > code {
     font-size: 0.92em;
 }
 
-.post12-content table {
+.post12-content table,
+.post13-content table {
     width: 100%;
     margin: 24px 0 32px;
     border-collapse: collapse;
@@ -415,24 +426,29 @@ body.post12-active .post12-page {
 }
 
 .post12-content th,
-.post12-content td {
+.post12-content td,
+.post13-content th,
+.post13-content td {
     padding: 11px 12px;
     border-bottom: 1px solid #d8d8d8;
     text-align: left;
     vertical-align: top;
 }
 
-.post12-content th {
+.post12-content th,
+.post13-content th {
     color: #666;
     font-size: 11px;
     letter-spacing: 0.08em;
     text-transform: uppercase;
 }
 
-.post12-content mjx-container[display="true"] {
-    margin: 30px auto !important;
+.post12-content mjx-container[display="true"],
+.post13-content mjx-container[display="true"] {
+    margin: 24px auto !important;
     overflow-x: auto;
     overflow-y: hidden;
+    max-width: 100%;
 }
 
 .post12-hero {
@@ -486,11 +502,13 @@ body.post12-active .post12-page {
 }
 
 @media (max-width: 700px) {
-    .post12-page {
+    .post12-page,
+    .post13-page {
         padding: 24px;
     }
 
-    .post12-page .post-header h1 {
+    .post12-page .post-header h1,
+    .post13-page .post-header h1 {
         font-size: 25px;
     }
 
@@ -507,7 +525,8 @@ body.post12-active .post12-page {
         grid-template-columns: 1fr;
     }
 
-    .post12-content h2 {
+    .post12-content h2,
+    .post13-content h2 {
         margin-top: 48px;
         font-size: 21px;
     }

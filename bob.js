@@ -131,7 +131,7 @@ function setPostCardImage(card, imageHash) {
 }
 
 async function displayPosts() {
-  document.body.classList.remove('resume-active', 'post12-active');
+  document.body.classList.remove('resume-active', 'post12-active', 'post13-active');
   const header = document.querySelector('.header');
   if (header) header.style.display = 'flex';
   document.title = "Dimitri's Blog";
@@ -199,8 +199,9 @@ function fixMediaPaths(rootEl) {
 async function loadPost(filename) {
   document.body.classList.remove('resume-active');
   document.body.classList.toggle('post12-active', filename === 'post12.md');
+  document.body.classList.toggle('post13-active', filename === 'post13.md');
   const header = document.querySelector('.header');
-  if (header) header.style.display = filename === 'post12.md' ? 'none' : 'flex';
+  if (header) header.style.display = (filename === 'post12.md' || filename === 'post13.md') ? 'none' : 'flex';
   const post = posts.find(p => p.filename === filename) || { title: filename, date: '', author: '' };
   if (post.demoUrl) {
     window.location.href = post.demoUrl;
@@ -225,6 +226,9 @@ async function loadPost(filename) {
   if (filename === 'post12.md') {
     markdownContent.classList.add('post12-content');
     markdownContent.closest('.post-page')?.classList.add('post12-page');
+  } else if (filename === 'post13.md') {
+    markdownContent.classList.add('post13-content');
+    markdownContent.closest('.post-page')?.classList.add('post13-page');
   }
   markdownContent.innerHTML = content;
 

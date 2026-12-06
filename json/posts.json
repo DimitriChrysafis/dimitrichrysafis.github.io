@@ -1,4 +1,16 @@
 [
+  {
+    "title": "Streaming a 125B MoE Off SSD",
+    "filename": "post13.md",
+    "date": "2026-12-6",
+    "author": "Post 13",
+    "bio": "Running a 104 GB model on a 36 GB Mac by keeping the experts on the SSD and reading only the ones each token needs.",
+    "imageHash": "qwen38-flash-next",
+    "categories": [
+      "ML Systems",
+      "Inference"
+    ]
+  },
   /* Temporarily hidden: X-Lab Power Meter
   {
     "title": "X-Lab Power Meter",
