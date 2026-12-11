@@ -1,0 +1,1305 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Token Runtime Architecture: 66 ms vs 730 ms</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    height: 100%;
+    overflow: hidden;
+    background: #fbf7ef;
+    color: #18181b;
+    font-family: "Space Grotesk", system-ui, sans-serif;
+  }
+  #stage {
+    position: absolute;
+    inset: 46px 0 58px 0;
+    background:
+      radial-gradient(circle at 20% 22%, rgba(245, 158, 11, 0.08), transparent 46%),
+      radial-gradient(circle at 82% 24%, rgba(37, 99, 235, 0.08), transparent 46%),
+      radial-gradient(#d6cfc2 1px, transparent 1px);
+    background-size: 100% 100%, 100% 100%, 22px 22px;
+  }
+  canvas { display: block; width: 100%; height: 100%; cursor: grab; }
+  canvas:active { cursor: grabbing; }
+  .topbar {
+    position: absolute;
+    top: 0; left: 0; right: 0; height: 46px;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 6px 12px;
+    background: #fffdf8;
+    border-bottom: 2.5px solid #18181b;
+    z-index: 10;
+  }
+  .modes { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; overflow-x: auto; }
+  .btn {
+    appearance: none;
+    border: 2px solid #18181b;
+    background: #fffdf8;
+    color: #18181b;
+    font-family: "Space Grotesk", sans-serif;
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 7px;
+    box-shadow: 2.5px 2.5px 0 #18181b;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: transform 0.14s cubic-bezier(.34,1.56,.64,1), box-shadow 0.14s ease, background 0.14s ease;
+  }
+  .btn:hover { transform: translate(-1px, -1px); box-shadow: 3.5px 3.5px 0 #18181b; }
+  .btn:active { transform: translate(2px, 2px); box-shadow: 0.5px 0.5px 0 #18181b; }
+  .btn.mode-cached.active { background: #2563eb; color: #fff; }
+  .btn.mode-base.active { background: #ef4444; color: #fff; }
+  .btn.mode-pred.active { background: #f59e0b; color: #18181b; }
+  .btn.mode-fixed.active { background: #10b981; color: #fff; }
+  .actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+  .btn-sm { font-family: "IBM Plex Mono", monospace; font-size: 10.5px; padding: 4px 8px; background: #fef3c7; }
+  .btn-sm.off { background: #f4eee2; color: #52525b; }
+  .hint {
+    position: absolute; right: 12px; top: 54px;
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 10px; font-weight: 600;
+    color: #52525b;
+    background: rgba(255, 253, 248, 0.92);
+    border: 1.5px solid #18181b;
+    border-radius: 6px;
+    padding: 2px 7px;
+    pointer-events: none;
+    z-index: 6;
+  }
+  .lbl {
+    position: absolute; left: 0; top: 0;
+    pointer-events: none;
+    transform: translate(-50%, -50%);
+    background: #fffdf8;
+    border: 2px solid #18181b;
+    border-radius: 8px;
+    box-shadow: 2.5px 2.5px 0 #18181b;
+    padding: 3px 8px;
+    font-size: 10.5px;
+    line-height: 1.24;
+    white-space: nowrap;
+    z-index: 5;
+    transition: opacity 0.2s ease, background 0.2s ease;
+  }
+  .lbl strong { display: block; font-weight: 700; color: #18181b; }
+  .lbl span { display: block; font-family: "IBM Plex Mono", monospace; font-size: 9.2px; color: #52525b; }
+  .lbl.coral { background: #fee2e2; }
+  .lbl.coral strong { color: #b91c1c; }
+  .lbl.amber { background: #fef3c7; }
+  .lbl.amber strong { color: #b45309; }
+  .lbl.cobalt { background: #dbeafe; }
+  .lbl.cobalt strong { color: #1d4ed8; }
+  .lbl.mint { background: #d1fae5; }
+  .lbl.mint strong { color: #047857; }
+  .lbl.pink { background: #fce7f3; }
+  .lbl.pink strong { color: #be185d; }
+  .lbl.violet { background: #ede9fe; }
+  .lbl.violet strong { color: #6d28d9; }
+  .lbl.dim { opacity: 0.34; }
+  .hud {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 58px;
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+    background: #fffdf8;
+    border-top: 2.5px solid #18181b;
+    z-index: 10;
+  }
+  .stat {
+    padding: 7px 11px;
+    border-right: 2px solid #18181b;
+    display: flex; flex-direction: column; justify-content: center;
+    transition: background 0.2s ease;
+  }
+  .stat:last-child { border-right: 0; }
+  .stat b {
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 12.5px; font-weight: 600;
+    display: flex; align-items: center; gap: 6px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .stat small {
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 9.8px; color: #52525b; margin-top: 1px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .dot { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid #18181b; flex-shrink: 0; }
+  .stat.hi-coral { background: #fee2e2; }
+  .stat.hi-cobalt { background: #dbeafe; }
+  .stat.hi-mint { background: #d1fae5; }
+  .stat.hi-amber { background: #fef3c7; }
+  .stat.hi-pink { background: #fce7f3; }
+  .stat.hi-violet { background: #ede9fe; }
+  @media (max-width: 640px) {
+    .topbar { height: 50px; padding: 6px 8px; }
+    #stage { inset: 50px 0 88px 0; }
+    .hud { height: 88px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .stat { border-bottom: 1.5px solid #18181b; padding: 5px 8px; }
+    .hint { display: none; }
+    .lbl { font-size: 9px; padding: 2px 5px; }
+    .lbl span { font-size: 8px; }
+  }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="topbar">
+  <div class="modes">
+    <button class="btn mode-cached" data-mode="cached">All Cached (66 ms)</button>
+    <button class="btn mode-base active" data-mode="baseline">Baseline (730 ms)</button>
+    <button class="btn mode-pred" data-mode="predictor">Predictor (705 ms)</button>
+    <button class="btn mode-fixed" data-mode="fixed">Fix Wait + O(1) (336 ms)</button>
+  </div>
+  <div class="actions">
+    <button class="btn btn-sm" id="playBtn">Pause</button>
+    <button class="btn btn-sm" id="resetBtn">Reset</button>
+    <button class="btn btn-sm" id="labelsBtn">Labels</button>
+  </div>
+</div>
+<div id="stage">
+  <svg id="leaders" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:4;"></svg>
+</div>
+<div class="hint">drag to orbit</div>
+<div class="hud">
+  <div class="stat hi-coral" id="st-total"><b><span class="dot" id="dot-total" style="background:#ef4444"></span><span id="val-total">730 ms · 1.37 tok/s</span></b><small id="sub-total">128-token streaming baseline</small></div>
+  <div class="stat hi-coral" id="st-wait"><b><span class="dot" id="dot-wait" style="background:#ef4444"></span><span id="val-wait">229 ms Read Wait</span></b><small id="sub-wait">Worker 1 serial + 0.5% trash</small></div>
+  <div class="stat hi-pink" id="st-evict"><b><span class="dot" id="dot-evict" style="background:#ec4899"></span><span id="val-evict">165 ms O(N) Evict</span></b><small id="sub-evict">3,106-entry scan x 260/tok</small></div>
+  <div class="stat hi-violet" id="st-other"><b><span class="dot" id="dot-other" style="background:#8b5cf6"></span><span id="val-other">253 ms Unaccounted</span></b><small id="sub-other">66 compute + 17 MLX wrap</small></div>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+
+const stage = document.getElementById('stage');
+const leadersSvg = document.getElementById('leaders');
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+stage.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 200);
+const DEFAULT_POS = new THREE.Vector3(11.8, 13.6, 21.8);
+const DEFAULT_TGT = new THREE.Vector3(0.2, 2.05, 0.1);
+camera.position.copy(DEFAULT_POS);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.copy(DEFAULT_TGT);
+controls.enableZoom = false;
+controls.enablePan = false;
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.minPolarAngle = 0.44;
+controls.maxPolarAngle = 1.24;
+
+scene.add(new THREE.HemisphereLight(0xfffdf5, 0xe8dfd0, 1.42));
+const sun = new THREE.DirectionalLight(0xfffaf0, 1.78);
+sun.position.set(12, 24, 14);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -17, right: 17, top: 15, bottom: -13, near: 1, far: 65 });
+sun.shadow.bias = -0.0005;
+scene.add(sun);
+
+const gradData = new Uint8Array([
+  108, 108, 108, 255,
+  168, 168, 168, 255,
+  222, 222, 222, 255,
+  255, 255, 255, 255
+]);
+const toonGrad = new THREE.DataTexture(gradData, 4, 1, THREE.RGBAFormat);
+toonGrad.minFilter = THREE.NearestFilter;
+toonGrad.magFilter = THREE.NearestFilter;
+toonGrad.generateMipmaps = false;
+toonGrad.needsUpdate = true;
+
+const PAL = {
+  coral: 0xef4444,
+  coralDark: 0xb91c1c,
+  coralLight: 0xfca5a5,
+  cobalt: 0x2563eb,
+  cobaltDark: 0x1d4ed8,
+  cobaltLight: 0x93c5fd,
+  amber: 0xf59e0b,
+  amberLight: 0xfde68a,
+  mint: 0x10b981,
+  mintDark: 0x047857,
+  mintLight: 0x6ee7b7,
+  pink: 0xec4899,
+  pinkLight: 0xf9a8d4,
+  violet: 0x8b5cf6,
+  violetSlate: 0x6366f1,
+  slate: 0x64748b,
+  slateDark: 0x334155,
+  metal: 0xcbd5e1,
+  cream: 0xfffdf8,
+  deck: 0xebe3d3,
+  paper: 0xf3ede0,
+  padBlue: 0xdbeafe,
+  padCoral: 0xfee2e2,
+  padMint: 0xd1fae5,
+  padAmber: 0xfef3c7,
+  ink: 0x18181b
+};
+
+const outlineMat = new THREE.MeshBasicMaterial({ color: PAL.ink, side: THREE.BackSide, depthWrite: true });
+const edgeLineMat = new THREE.LineBasicMaterial({ color: PAL.ink });
+
+function toon(color, extra = {}) {
+  return new THREE.MeshToonMaterial({ color, gradientMap: toonGrad, ...extra });
+}
+function addHull(mesh, scale = 1.09, mat = outlineMat) {
+  const h = new THREE.Mesh(mesh.geometry, mat);
+  if (Array.isArray(scale)) {
+    h.scale.set(scale[0], scale[1], scale[2]);
+  } else {
+    h.scale.setScalar(scale);
+  }
+  mesh.add(h);
+  return h;
+}
+function boxMesh(w, h, d, color, pos, parent = scene, {
+  radius = 0.06,
+  edge = true,
+  hull = true,
+  t = 0.04,
+  matExtra = {}
+} = {}) {
+  const geo = radius > 0 ? new RoundedBoxGeometry(w, h, d, 2, radius) : new THREE.BoxGeometry(w, h, d);
+  const m = new THREE.Mesh(geo, toon(color, matExtra));
+  m.position.set(...pos);
+  m.castShadow = true;
+  m.receiveShadow = true;
+  if (hull) {
+    const hMesh = new THREE.Mesh(geo, outlineMat);
+    hMesh.scale.set((w + 2 * t) / w, (h + 2 * t) / h, (d + 2 * t) / d);
+    m.add(hMesh);
+  }
+  if (edge) {
+    const e = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(w, h, d), 20), edgeLineMat);
+    e.scale.setScalar(1.003);
+    m.add(e);
+  }
+  parent.add(m);
+  return m;
+}
+function cylMesh(rt, rb, h, seg, color, pos, parent = scene, {
+  hull = true,
+  hScale = [1.08, 1.08, 1.08],
+  matExtra = {}
+} = {}) {
+  const geo = new THREE.CylinderGeometry(rt, rb, h, seg);
+  const m = new THREE.Mesh(geo, toon(color, matExtra));
+  m.position.set(...pos);
+  m.castShadow = true;
+  m.receiveShadow = true;
+  if (hull) addHull(m, hScale);
+  parent.add(m);
+  return m;
+}
+
+// Ground shadow catcher
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(76, 76), new THREE.ShadowMaterial({ opacity: 0.16 }));
+ground.rotation.x = -Math.PI / 2;
+ground.receiveShadow = true;
+scene.add(ground);
+
+// Grounded cohesive architectural base slab
+const DECK_Y = 0.36;
+boxMesh(17.8, DECK_Y, 9.2, PAL.deck, [0.1, DECK_Y / 2, 0.1], scene, { radius: 0.09, t: 0.05 });
+
+// Recessed architectural station pads
+boxMesh(3.5, 0.08, 3.2, PAL.padBlue, [-6.1, DECK_Y + 0.04, -1.75], scene, { radius: 0.03, t: 0.025 });
+boxMesh(4.1, 0.08, 3.3, PAL.padCoral, [-5.4, DECK_Y + 0.04, 2.15], scene, { radius: 0.03, t: 0.025 });
+boxMesh(5.3, 0.08, 5.4, PAL.paper, [-0.55, DECK_Y + 0.04, 0.2], scene, { radius: 0.03, t: 0.025 });
+boxMesh(4.2, 0.08, 4.2, PAL.padMint, [3.65, DECK_Y + 0.04, 1.35], scene, { radius: 0.03, t: 0.025 });
+boxMesh(2.7, 0.08, 2.7, PAL.paper, [6.95, DECK_Y + 0.04, -1.75], scene, { radius: 0.03, t: 0.025 });
+
+const BASE_Y = DECK_Y + 0.08;
+
+// =========================================================================
+// STATION 1: BACK-LEFT - 48-LAYER HYBRID SPINE + L2 N-GRAM + SYNC GATE
+// =========================================================================
+const spineGroup = new THREE.Group();
+spineGroup.position.set(-6.1, BASE_Y, -1.75);
+scene.add(spineGroup);
+
+boxMesh(2.55, 0.24, 2.25, PAL.slateDark, [0, 0.12, 0], spineGroup, { radius: 0.05, t: 0.035 });
+
+// 4 corner structural guide rods
+[[-1.08, -0.92], [1.08, -0.92], [-1.08, 0.92], [1.08, 0.92]].forEach(([rx, rz]) => {
+  cylMesh(0.06, 0.06, 4.7, 10, PAL.slateDark, [rx, 2.55, rz], spineGroup, { hScale: [1.4, 1.02, 1.4] });
+});
+
+// 16 wafer plates representing 48 layers in 3:1 DeltaNet : Full-Attention cadence
+const spinePlates = [];
+for (let i = 0; i < 16; i++) {
+  const isAttn = (i + 1) % 4 === 0;
+  const isL2 = i === 1;
+  const py = 0.44 + i * 0.27;
+  const col = isAttn ? PAL.cobalt : (isL2 ? PAL.amberLight : PAL.mintLight);
+  const w = isAttn ? 2.15 : 1.92;
+  const d = isAttn ? 1.82 : 1.62;
+  const plate = boxMesh(w, 0.11, d, col, [0, py, 0], spineGroup, { radius: 0.025, t: 0.026 });
+  spinePlates.push({ mesh: plate, isAttn, isL2, py });
+}
+// Architectural cap crown
+boxMesh(2.38, 0.18, 2.08, PAL.cobaltDark, [0, 4.86, 0], spineGroup, { radius: 0.05, t: 0.035 });
+
+// Golden Layer-2 N-Gram Inlet Chute feeding plate index 1
+const ngramChute = new THREE.Group();
+ngramChute.position.set(-1.32, 0.94, 0.0);
+spineGroup.add(ngramChute);
+const chuteBody = boxMesh(0.82, 0.24, 0.56, PAL.amber, [-0.2, 0.16, 0], ngramChute, { radius: 0.04, t: 0.03 });
+chuteBody.rotation.z = -0.34;
+boxMesh(0.32, 0.56, 0.58, PAL.amberLight, [-0.56, -0.18, 0], ngramChute, { radius: 0.04, t: 0.03 });
+const ngramPacket = boxMesh(0.22, 0.16, 0.26, PAL.amber, [-0.46, 0.28, 0], ngramChute, { radius: 0.03, t: 0.024 });
+
+// Glowing Cobalt Token Pulse Ring sweeping up the wafer stack
+const pulseRing = new THREE.Group();
+pulseRing.position.set(0, 0.44, 0);
+spineGroup.add(pulseRing);
+const pulseMat = toon(PAL.cobalt, { emissive: 0x1d4ed8, emissiveIntensity: 0.45 });
+const rW = 2.46, rD = 2.12, rT = 0.11;
+[
+  [rW, rT, rT, 0, 0, rD / 2],
+  [rW, rT, rT, 0, 0, -rD / 2],
+  [rT, rT, rD, rW / 2, 0, 0],
+  [rT, rT, rD, -rW / 2, 0, 0]
+].forEach(([bw, bh, bd, bx, by, bz]) => {
+  const seg = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd), pulseMat);
+  seg.position.set(bx, by, bz);
+  seg.castShadow = true;
+  addHull(seg, [(bw + 0.06) / bw, (bh + 0.06) / bh, (bd + 0.06) / bd]);
+  pulseRing.add(seg);
+});
+
+// Mechanical Router Sync Gate (mx.eval) on front side of spine
+const syncGatePivot = new THREE.Group();
+syncGatePivot.position.set(1.18, 2.25, 1.04);
+spineGroup.add(syncGatePivot);
+boxMesh(0.28, 0.42, 0.28, PAL.slateDark, [0, 0, 0], syncGatePivot, { radius: 0.04, t: 0.03 });
+const syncArm = new THREE.Group();
+syncGatePivot.add(syncArm);
+const syncBar = boxMesh(1.96, 0.18, 0.16, PAL.coral, [-0.98, 0, 0], syncArm, { radius: 0.03, t: 0.028 });
+const syncBeacon = new THREE.Mesh(new THREE.SphereGeometry(0.16, 14, 12), toon(PAL.coral));
+syncBeacon.position.set(0, 0.34, 0);
+addHull(syncBeacon, 1.24);
+syncGatePivot.add(syncBeacon);
+
+// Signal conduit tube from Spine Router Gate to SSD Bay
+const dispatchCurve = new THREE.CatmullRomCurve3([
+  new THREE.Vector3(-5.0, BASE_Y + 2.25, -0.7),
+  new THREE.Vector3(-4.5, BASE_Y + 1.55, 0.35),
+  new THREE.Vector3(-4.9, BASE_Y + 0.85, 1.3)
+]);
+scene.add(new THREE.Mesh(
+  new THREE.TubeGeometry(dispatchCurve, 26, 0.065, 8, false),
+  new THREE.MeshBasicMaterial({ color: PAL.cobalt, transparent: true, opacity: 0.55 })
+));
+const dispatchPulse = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 10), toon(PAL.cobaltLight));
+addHull(dispatchPulse, 1.25);
+scene.add(dispatchPulse);
+
+// =========================================================================
+// STATION 2: FRONT-LEFT - NVMe SSD PLATTER & 9-TRACK READ ARM
+// =========================================================================
+const ssdGroup = new THREE.Group();
+ssdGroup.position.set(-5.4, BASE_Y, 2.15);
+scene.add(ssdGroup);
+
+// Sleek metallic/cream drive bay chassis
+boxMesh(3.7, 0.44, 2.8, PAL.slateDark, [0, 0.22, 0], ssdGroup, { radius: 0.07, t: 0.04 });
+boxMesh(3.45, 0.12, 2.55, PAL.cream, [0, 0.48, 0], ssdGroup, { radius: 0.04, t: 0.03 });
+
+// Rotating recessed platter on left side of drive bay
+const platterGroup = new THREE.Group();
+platterGroup.position.set(-0.92, 0.58, 0.1);
+ssdGroup.add(platterGroup);
+cylMesh(0.76, 0.78, 0.1, 28, PAL.metal, [0, 0, 0], platterGroup, { hScale: [1.05, 1.35, 1.05] });
+cylMesh(0.52, 0.52, 0.115, 24, PAL.cream, [0, 0.01, 0], platterGroup, { hull: false });
+cylMesh(0.22, 0.22, 0.16, 16, PAL.coral, [0, 0.04, 0], platterGroup, { hScale: [1.18, 1.25, 1.18] });
+// Sector notch marks so rotation reads cleanly
+for (let k = 0; k < 3; k++) {
+  const a = (k / 3) * Math.PI * 2;
+  const notch = boxMesh(0.28, 0.03, 0.07, PAL.slateDark, [Math.cos(a) * 0.52, 0.07, Math.sin(a) * 0.52], platterGroup, { radius: 0, edge: false, hull: false });
+  notch.rotation.y = -a;
+}
+
+// 3 Color-Coded Tensor Banks (gate=coral, up=cobalt, down=amber), each with 3 rails (nibbles + scale + bias = 9 tracks)
+const bankDefs = [
+  { name: 'gate', z: -0.72, col: PAL.coral, light: PAL.coralLight },
+  { name: 'up', z: 0.02, col: PAL.cobalt, light: PAL.cobaltLight },
+  { name: 'down', z: 0.76, col: PAL.amber, light: PAL.amberLight }
+];
+const readTrackTargets = [];
+bankDefs.forEach(b => {
+  // Thick nibble rail + thin scale rail + thin bias rail
+  boxMesh(1.42, 0.22, 0.26, b.col, [0.74, 0.65, b.z - 0.14], ssdGroup, { radius: 0.03, t: 0.025 });
+  boxMesh(1.42, 0.14, 0.11, b.light, [0.74, 0.61, b.z + 0.08], ssdGroup, { radius: 0.02, t: 0.02 });
+  boxMesh(1.42, 0.14, 0.11, PAL.cream, [0.74, 0.61, b.z + 0.22], ssdGroup, { radius: 0.02, t: 0.02 });
+  readTrackTargets.push(
+    { x: 0.35 + Math.random() * 0.85, z: b.z - 0.14, col: b.col },
+    { x: 0.25 + Math.random() * 0.95, z: b.z + 0.08, col: b.light },
+    { x: 0.3 + Math.random() * 0.9, z: b.z + 0.22, col: b.col }
+  );
+});
+
+// Articulated Inked Mechanical Read Arm sweeping across the 9 tracks
+const armBase = new THREE.Group();
+armBase.position.set(-0.18, 0.58, -1.04);
+ssdGroup.add(armBase);
+cylMesh(0.18, 0.22, 0.52, 14, PAL.slateDark, [0, 0.26, 0], armBase, { hScale: [1.18, 1.08, 1.18] });
+const armPivot = new THREE.Group();
+armPivot.position.set(0, 0.52, 0);
+armBase.add(armPivot);
+boxMesh(1.18, 0.12, 0.14, PAL.coral, [0.55, 0, 0], armPivot, { radius: 0.03, t: 0.026 });
+const armHead = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.03, 0.24, 10), toon(PAL.amber));
+armHead.position.set(1.12, -0.14, 0);
+addHull(armHead, [1.3, 1.12, 1.3]);
+armPivot.add(armHead);
+
+// Output launch ramp from SSD Bay to Center Bridge
+const launchCurve = new THREE.CatmullRomCurve3([
+  new THREE.Vector3(-3.65, BASE_Y + 0.72, 1.85),
+  new THREE.Vector3(-3.1, BASE_Y + 1.12, 1.55),
+  new THREE.Vector3(-2.65, BASE_Y + 0.82, 1.35)
+]);
+scene.add(new THREE.Mesh(
+  new THREE.TubeGeometry(launchCurve, 20, 0.06, 8, false),
+  new THREE.MeshBasicMaterial({ color: PAL.coral, transparent: true, opacity: 0.45 })
+));
+
+// =========================================================================
+// STATION 3: CENTER - DUAL-LANE THREAD CONVEYOR BRIDGE
+// =========================================================================
+const bridgeGroup = new THREE.Group();
+bridgeGroup.position.set(-0.55, BASE_Y, 0.2);
+scene.add(bridgeGroup);
+
+// Architectural bridge support piers
+[[-2.05, 1.15], [1.95, 1.15], [-2.05, -1.25], [1.95, -1.25]].forEach(([px, pz]) => {
+  boxMesh(0.28, 0.72, 0.28, PAL.slateDark, [px, 0.36, pz], bridgeGroup, { radius: 0.03, t: 0.026 });
+});
+
+// FOREGROUND TRACK: Worker 1 (z = +1.15, narrow coral in baseline -> widens mint in fixed)
+const lane1Group = new THREE.Group();
+lane1Group.position.set(0, 0.76, 1.15);
+bridgeGroup.add(lane1Group);
+const lane1Bed = boxMesh(4.55, 0.16, 0.76, PAL.cream, [0, 0, 0], lane1Group, { radius: 0.03, t: 0.028 });
+const lane1RailF = boxMesh(4.55, 0.14, 0.09, PAL.coral, [0, 0.11, 0.36], lane1Group, { radius: 0.02, t: 0.022 });
+const lane1RailB = boxMesh(4.55, 0.14, 0.09, PAL.coral, [0, 0.11, -0.36], lane1Group, { radius: 0.02, t: 0.022 });
+
+// Red Traffic Gate on Worker 1 Track
+const trafficGatePost = boxMesh(0.18, 0.84, 0.18, PAL.slateDark, [0.42, 0.42, 0.48], lane1Group, { radius: 0.03, t: 0.024 });
+const trafficGatePivot = new THREE.Group();
+trafficGatePivot.position.set(0.42, 0.64, 0.46);
+lane1Group.add(trafficGatePivot);
+const trafficGateBar = boxMesh(0.14, 0.14, 0.96, PAL.coral, [0, 0, -0.46], trafficGatePivot, { radius: 0.02, t: 0.024 });
+const gateLight = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 10), toon(PAL.coral));
+gateLight.position.set(0.42, 0.92, 0.48);
+addHull(gateLight, 1.25);
+lane1Group.add(gateLight);
+
+// Worker 1 queued/flowing cubes
+const w1Cubes = [];
+for (let i = 0; i < 6; i++) {
+  const c = boxMesh(0.36, 0.34, 0.36, PAL.coral, [-1.8 + i * 0.52, 0.25, 0], lane1Group, { radius: 0.05, t: 0.028 });
+  w1Cubes.push({ mesh: c, phase: i / 6, laneOffset: (i % 2 === 0 ? -0.22 : 0.22) });
+}
+
+// BACKGROUND TRACK: Workers 2-6 (z = -1.25, wide amber track)
+const lane2Group = new THREE.Group();
+lane2Group.position.set(0, 0.76, -1.25);
+bridgeGroup.add(lane2Group);
+const lane2Bed = boxMesh(4.55, 0.16, 1.18, PAL.cream, [0, 0, 0], lane2Group, { radius: 0.03, t: 0.028 });
+const lane2RailF = boxMesh(4.55, 0.14, 0.09, PAL.amber, [0, 0.11, 0.56], lane2Group, { radius: 0.02, t: 0.022 });
+const lane2RailB = boxMesh(4.55, 0.14, 0.09, PAL.amber, [0, 0.11, -0.56], lane2Group, { radius: 0.02, t: 0.022 });
+// Subtle conveyor slat dividers
+const lane2Slats = [];
+for (let s = 0; s < 9; s++) {
+  const slat = boxMesh(0.08, 0.04, 1.0, PAL.amberLight, [-2.0 + s * 0.5, 0.09, 0], lane2Group, { radius: 0, edge: false, hull: false });
+  lane2Slats.push(slat);
+}
+
+// Diverter paddle at right end of background track (steers into reject chute in baseline, straight into cache in predictor/fixed)
+const diverterPivot = new THREE.Group();
+diverterPivot.position.set(1.55, 0.24, 0.42);
+lane2Group.add(diverterPivot);
+boxMesh(0.95, 0.18, 0.09, PAL.slateDark, [-0.42, 0, 0], diverterPivot, { radius: 0.02, t: 0.022 });
+
+// Workers 2-6 cubes
+const w26Cubes = [];
+for (let i = 0; i < 6; i++) {
+  const c = boxMesh(0.34, 0.32, 0.34, PAL.amber, [-1.8, 0.25, (i % 2 === 0 ? -0.22 : 0.22)], lane2Group, { radius: 0.05, t: 0.026 });
+  w26Cubes.push({ mesh: c, phase: i / 6, zOff: (i % 2 === 0 ? -0.22 : 0.22) });
+}
+
+// INDUSTRIAL REJECT CHUTE / OVERFLOW BIN (Baseline mode, behind background track)
+const rejectGroup = new THREE.Group();
+rejectGroup.position.set(1.35, 0, -2.95);
+bridgeGroup.add(rejectGroup);
+boxMesh(1.75, 0.18, 1.45, PAL.slateDark, [0, 0.09, 0], rejectGroup, { radius: 0.04, t: 0.03 });
+// 4 bin walls
+boxMesh(1.75, 0.88, 0.14, PAL.slateDark, [0, 0.52, 0.66], rejectGroup, { radius: 0.03, t: 0.026 });
+boxMesh(1.75, 0.88, 0.14, PAL.slateDark, [0, 0.52, -0.66], rejectGroup, { radius: 0.03, t: 0.026 });
+boxMesh(0.14, 0.88, 1.45, PAL.slateDark, [-0.81, 0.52, 0], rejectGroup, { radius: 0.03, t: 0.026 });
+boxMesh(0.14, 0.88, 1.45, PAL.slateDark, [0.81, 0.52, 0], rejectGroup, { radius: 0.03, t: 0.026 });
+// Coral warning stripe on bin front
+boxMesh(1.45, 0.14, 0.04, PAL.coral, [0, 0.68, 0.74], rejectGroup, { radius: 0.01, edge: false, hull: false });
+// Sloped slide chute into bin
+const chuteSlide = boxMesh(0.95, 0.1, 0.92, PAL.metal, [0, 0.84, 0.92], rejectGroup, { radius: 0.02, t: 0.022 });
+chuteSlide.rotation.x = 0.42;
+// Heap of discarded amber cubes inside the bin
+[
+  [-0.36, 0.34, -0.22, 0.3], [0.22, 0.34, -0.18, -0.4], [-0.08, 0.36, 0.22, 0.2],
+  [0.36, 0.56, 0.16, 0.5], [-0.28, 0.6, 0.08, -0.25], [0.06, 0.68, -0.12, 0.15]
+].forEach(([cx, cy, cz, ry]) => {
+  const dc = boxMesh(0.34, 0.3, 0.34, PAL.amber, [cx, cy, cz], rejectGroup, { radius: 0.04, t: 0.024 });
+  dc.rotation.set(ry * 0.5, ry, ry * 0.3);
+});
+
+// ROTATING GOLDEN LINEAR PREDICTOR RADAR DISH (Predictor mode, rises cleanly in place of reject bin)
+const radarGroup = new THREE.Group();
+radarGroup.position.set(1.35, 0, -2.95);
+bridgeGroup.add(radarGroup);
+cylMesh(0.46, 0.58, 0.46, 16, PAL.slateDark, [0, 0.23, 0], radarGroup, { hScale: [1.1, 1.1, 1.1] });
+cylMesh(0.18, 0.22, 1.15, 14, PAL.amber, [0, 0.98, 0], radarGroup, { hScale: [1.18, 1.04, 1.18] });
+const radarTurret = new THREE.Group();
+radarTurret.position.set(0, 1.62, 0);
+radarGroup.add(radarTurret);
+// Concave architectural dish sculpted from LatheGeometry
+const dishPts = [
+  new THREE.Vector2(0.0, 0.0),
+  new THREE.Vector2(0.32, 0.06),
+  new THREE.Vector2(0.66, 0.24),
+  new THREE.Vector2(0.92, 0.5),
+  new THREE.Vector2(0.96, 0.56),
+  new THREE.Vector2(0.86, 0.56),
+  new THREE.Vector2(0.6, 0.3),
+  new THREE.Vector2(0.28, 0.13),
+  new THREE.Vector2(0.0, 0.08)
+];
+const dishGeo = new THREE.LatheGeometry(dishPts, 24);
+const dishMesh = new THREE.Mesh(dishGeo, toon(PAL.amber));
+dishMesh.rotation.x = Math.PI * 0.34;
+dishMesh.castShadow = true;
+addHull(dishMesh, 1.08);
+radarTurret.add(dishMesh);
+// Dish receiver horn
+const horn = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.64, 10), toon(PAL.cream));
+horn.position.set(0, 0.22, 0.34);
+horn.rotation.x = Math.PI * 0.34;
+addHull(horn, [1.28, 1.06, 1.28]);
+radarTurret.add(horn);
+const hornTip = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 10), toon(PAL.cobalt));
+hornTip.position.set(0, 0.38, 0.56);
+addHull(hornTip, 1.24);
+radarTurret.add(hornTip);
+
+// =========================================================================
+// STATION 4: FRONT-RIGHT - 8 GiB CACHE CAROUSEL (3,106 SLOTS) + O(N) SWEEP ARM
+// =========================================================================
+const cacheGroup = new THREE.Group();
+cacheGroup.position.set(3.65, BASE_Y, 1.35);
+scene.add(cacheGroup);
+
+// Circular carousel ring base
+cylMesh(1.88, 1.98, 0.34, 36, PAL.mint, [0, 0.17, 0], cacheGroup, { hScale: [1.03, 1.12, 1.03] });
+cylMesh(1.72, 1.72, 0.37, 36, PAL.cream, [0, 0.185, 0], cacheGroup, { hull: false });
+// Central hub
+cylMesh(0.58, 0.66, 0.64, 20, PAL.slateDark, [0, 0.42, 0], cacheGroup, { hScale: [1.08, 1.08, 1.08] });
+cylMesh(0.36, 0.36, 0.78, 16, PAL.mintLight, [0, 0.52, 0], cacheGroup, { hScale: [1.14, 1.06, 1.14] });
+
+// 24 ceramic/mint carousel slots arranged around radius 1.32
+const carouselSlots = [];
+const SLOT_COUNT = 24;
+for (let i = 0; i < SLOT_COUNT; i++) {
+  const angle = (i / SLOT_COUNT) * Math.PI * 2;
+  const r = 1.32;
+  const filled = i % 5 !== 0;
+  const baseCol = filled ? PAL.mintLight : PAL.paper;
+  const h = filled ? 0.38 : 0.16;
+  const slot = boxMesh(0.27, h, 0.34, baseCol, [Math.cos(angle) * r, 0.37 + h / 2, Math.sin(angle) * r], cacheGroup, { radius: 0.03, t: 0.022 });
+  slot.rotation.y = -angle;
+  carouselSlots.push({
+    mesh: slot,
+    angle,
+    baseY: 0.37 + h / 2,
+    baseCol,
+    filled,
+    flash: 0,
+    flashCol: PAL.pink
+  });
+}
+
+// HOT-PINK MECHANICAL O(N) EVICTION LASER ARM (Baseline & Predictor)
+const sweepPivot = new THREE.Group();
+sweepPivot.position.set(0, 0.96, 0);
+cacheGroup.add(sweepPivot);
+const sweepArm = new THREE.Group();
+sweepPivot.add(sweepArm);
+boxMesh(1.68, 0.14, 0.16, PAL.pink, [0.82, 0.18, 0], sweepArm, { radius: 0.03, t: 0.026 });
+boxMesh(0.24, 0.32, 0.24, PAL.slateDark, [1.56, 0.06, 0], sweepArm, { radius: 0.03, t: 0.026 });
+// Glowing hot-pink laser curtain blade sweeping over the 24 tiles
+const laserMat = new THREE.MeshBasicMaterial({ color: PAL.pink, transparent: true, opacity: 0.46, side: THREE.DoubleSide, depthWrite: false });
+const laserCurtain = new THREE.Mesh(new THREE.PlaneGeometry(1.06, 0.58), laserMat);
+laserCurtain.position.set(1.16, -0.24, 0);
+sweepArm.add(laserCurtain);
+const laserTip = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.04, 0.06), new THREE.MeshBasicMaterial({ color: PAL.pinkLight }));
+laserTip.position.set(1.16, -0.52, 0);
+sweepArm.add(laserTip);
+
+// CRISP MINT O(1) DIRECT-INDEX PIN (All Cached & Fix Wait + O(1))
+const pinPivot = new THREE.Group();
+pinPivot.position.set(0, 1.12, 0);
+cacheGroup.add(pinPivot);
+const pinArm = new THREE.Group();
+pinPivot.add(pinArm);
+boxMesh(1.42, 0.12, 0.14, PAL.mint, [0.68, 0.12, 0], pinArm, { radius: 0.03, t: 0.024 });
+const pinStylus = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.02, 0.58, 12), toon(PAL.mint));
+pinStylus.position.set(1.32, -0.22, 0);
+addHull(pinStylus, [1.3, 1.06, 1.3]);
+pinArm.add(pinStylus);
+
+// =========================================================================
+// STATION 5: FAR-RIGHT - PRECISION 3D GLASS TELEMETRY COLUMN
+// =========================================================================
+const colGroup = new THREE.Group();
+colGroup.position.set(6.95, BASE_Y, -1.75);
+scene.add(colGroup);
+
+const COL_MAX_MS = 750;
+const COL_MAX_H = 4.65;
+const MS_TO_Y = COL_MAX_H / COL_MAX_MS;
+
+boxMesh(2.05, 0.28, 2.05, PAL.slateDark, [0, 0.14, 0], colGroup, { radius: 0.06, t: 0.036 });
+// 4 slim vertical architectural frame columns + top collar
+[[-0.86, -0.86], [0.86, -0.86], [-0.86, 0.86], [0.86, 0.86]].forEach(([cx, cz]) => {
+  cylMesh(0.045, 0.045, COL_MAX_H + 0.25, 8, PAL.slateDark, [cx, 0.28 + (COL_MAX_H + 0.25) / 2, cz], colGroup, { hScale: [1.45, 1.01, 1.45] });
+});
+boxMesh(1.94, 0.12, 1.94, PAL.cream, [0, 0.28 + COL_MAX_H + 0.26, 0], colGroup, { radius: 0.03, t: 0.026 });
+
+// Translucent glass jacket with crisp ink frame edges
+const glassGeo = new THREE.BoxGeometry(1.66, COL_MAX_H + 0.14, 1.66);
+const glassMesh = new THREE.Mesh(
+  glassGeo,
+  new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.16, depthWrite: false })
+);
+glassMesh.position.set(0, 0.28 + (COL_MAX_H + 0.14) / 2, 0);
+colGroup.add(glassMesh);
+const glassEdges = new THREE.LineSegments(new THREE.EdgesGeometry(glassGeo), edgeLineMat);
+glassEdges.position.copy(glassMesh.position);
+colGroup.add(glassEdges);
+
+// Graduated ink tick marks at 0, 250, 500, 750 ms on front and right faces
+[0, 250, 500, 750].forEach(ms => {
+  const ty = 0.28 + ms * MS_TO_Y;
+  const tickF = new THREE.Mesh(new THREE.BoxGeometry(1.76, 0.032, 0.032), new THREE.MeshBasicMaterial({ color: PAL.ink }));
+  tickF.position.set(0, ty, 0.85);
+  colGroup.add(tickF);
+  const tickR = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.032, 1.76), new THREE.MeshBasicMaterial({ color: PAL.ink }));
+  tickR.position.set(0.85, ty, 0);
+  colGroup.add(tickR);
+});
+
+// 5 stacked cel-shaded telemetry blocks
+function makeStackBlock(color) {
+  const g = new THREE.BoxGeometry(1.36, 1.0, 1.36);
+  const m = new THREE.Mesh(g, toon(color));
+  m.castShadow = true;
+  m.receiveShadow = true;
+  const h = new THREE.Mesh(g, outlineMat);
+  h.scale.set(1.045, 1.015, 1.045);
+  m.add(h);
+  const e = new THREE.LineSegments(new THREE.EdgesGeometry(g), edgeLineMat);
+  e.scale.setScalar(1.003);
+  m.add(e);
+  colGroup.add(m);
+  return m;
+}
+const stackBlocks = {
+  compute: { mesh: makeStackBlock(PAL.cobalt), curH: 0.4, tgtH: 0.4 },
+  wait: { mesh: makeStackBlock(PAL.coral), curH: 1.4, tgtH: 1.4 },
+  evict: { mesh: makeStackBlock(PAL.pink), curH: 1.0, tgtH: 1.0 },
+  mlx: { mesh: makeStackBlock(PAL.slate), curH: 0.12, tgtH: 0.12 },
+  other: { mesh: makeStackBlock(PAL.violet), curH: 1.55, tgtH: 1.55 }
+};
+const stackCap = boxMesh(1.52, 0.09, 1.52, PAL.cream, [0, 4.7, 0], colGroup, { radius: 0.02, t: 0.024 });
+
+// =========================================================================
+// MODE DEFINITIONS (STRICTLY HONEST MEASURED NUMBERS)
+// =========================================================================
+const MODES = {
+  cached: {
+    blocks: { compute: 66, wait: 0, evict: 0, mlx: 0, other: 0 },
+    otherColor: PAL.violet,
+    hud: {
+      total: ['66 ms · 15.04 tok/s', 'all experts resident in RAM', 'hi-cobalt', '#2563eb'],
+      wait: ['0 ms Read Wait', '0 SSD misses, bridge idle', 'hi-mint', '#10b981'],
+      evict: ['0 ms Eviction', 'O(1) direct index, no pressure', 'hi-mint', '#10b981'],
+      other: ['66 ms Compute Only', 'pure GPU + core floor', 'hi-cobalt', '#2563eb']
+    },
+    labels: {
+      spine: ['cobalt', '48-Layer Hybrid Spine', 'zero SSD waits (all cached)', false],
+      ssd: ['coral', 'NVMe SSD · 9 Tracks', 'idle (0 misses · 0 preads)', true],
+      w1: ['mint', 'Dual-Lane I/O Bridge', 'idle (all 480 experts in RAM)', true],
+      w26: ['amber', 'Workers 2-6', 'idle', false, true],
+      cache: ['mint', '8 GiB Cache (100% Hit)', '3,106 slots · O(1) direct pin', false],
+      col: ['cobalt', '66 ms / tok (15.04 tok/s)', '66 ms compute floor only', false]
+    }
+  },
+  baseline: {
+    blocks: { compute: 66, wait: 229, evict: 165, mlx: 17, other: 253 },
+    otherColor: PAL.violet,
+    hud: {
+      total: ['730 ms · 1.37 tok/s', '128-token streaming baseline', 'hi-coral', '#ef4444'],
+      wait: ['229 ms Read Wait', 'Worker 1 serial + 0.5% trash', 'hi-coral', '#ef4444'],
+      evict: ['165 ms O(N) Evict', '3,106-entry scan x 260/tok', 'hi-pink', '#ec4899'],
+      other: ['253 ms Unaccounted', '66 compute + 17 MLX wrap', 'hi-violet', '#8b5cf6']
+    },
+    labels: {
+      spine: ['cobalt', '48-Layer Hybrid Spine', '3:1 DeltaNet + 48 mx.eval gates', false],
+      ssd: ['coral', 'NVMe SSD · 9 Tracks', '2.76 MB · 9.1 preads/expert', false],
+      w1: ['coral', 'Worker 1 Serial Gate', '<=10 misses -> 229 ms stall', false],
+      w26: ['amber', 'Workers 2-6 -> Reject Bin', '7,715 reads -> 39 used (0.5%)', false],
+      cache: ['pink', '8 GiB Cache · O(N) Sweep', '3,106-entry scan -> 165 ms', false],
+      col: ['violet', '730 ms / tok (1.37 tok/s)', '66+229+165+17+253 ms', false]
+    }
+  },
+  predictor: {
+    blocks: { compute: 0, wait: 80, evict: 0, mlx: 0, other: 625 },
+    otherColor: PAL.violetSlate,
+    hud: {
+      total: ['705 ms · 1.42 tok/s', 'linear predictor (d=1, 67%)', 'hi-amber', '#f59e0b'],
+      wait: ['80 ms Read Wait', 'cut from 229 ms (-65%)', 'hi-amber', '#f59e0b'],
+      evict: ['O(N) Sweep Active', 'wrong guesses still scan cache', 'hi-pink', '#ec4899'],
+      other: ['625 ms Other (Not Split)', 'compute + O(N) evict + overhead', 'hi-violet', '#6366f1']
+    },
+    labels: {
+      spine: ['cobalt', '48-Layer Hybrid Spine', '3:1 DeltaNet + L+1 pred feed', false],
+      ssd: ['coral', 'NVMe SSD · 9 Tracks', '2.76 MB · early predicted reads', false],
+      w1: ['amber', 'Worker 1 (Assisted)', 'read wait cut 229 -> 80 ms', false],
+      w26: ['amber', 'Linear Predictor Dish', '67% d=1 recall (early queue)', false],
+      cache: ['pink', '8 GiB Cache · O(N) Sweep', 'extra reads trigger O(N) scans', false],
+      col: ['violet', '705 ms / tok (1.42 tok/s)', '80 ms wait + 625 ms other', false]
+    }
+  },
+  fixed: {
+    blocks: { compute: 66, wait: 0, evict: 0, mlx: 17, other: 253 },
+    otherColor: PAL.violet,
+    hud: {
+      total: ['336 ms · 2.98 tok/s', 'cost-model projection', 'hi-mint', '#10b981'],
+      wait: ['0 ms Read Wait', 'parallel workers 1-6, no stall', 'hi-mint', '#10b981'],
+      evict: ['0 ms O(1) Eviction', 'direct-index pin, zero scan', 'hi-mint', '#10b981'],
+      other: ['253 ms Unaccounted', '66 compute + 17 MLX wrap', 'hi-violet', '#8b5cf6']
+    },
+    labels: {
+      spine: ['cobalt', '48-Layer Hybrid Spine', '3:1 DeltaNet + 48 layers', false],
+      ssd: ['coral', 'NVMe SSD · 9 Tracks', 'parallel reads across 6 workers', false],
+      w1: ['mint', 'Workers 1-6 Parallel', '0 ms serial wait (no gate)', false],
+      w26: ['mint', 'Clean Worker Delivery', 'heuristic trash disabled', false],
+      cache: ['mint', '8 GiB Cache · O(1) Pin', '3,106 slots · 0 ms scan', false],
+      col: ['mint', '336 ms / tok (2.98 tok/s)', '66+17+253 ms (no wait/scan)', false]
+    }
+  }
+};
+
+// Perimeter labels with 3D anchors chosen on outer silhouettes so leaders radiate cleanly outward
+const labelDefs = [
+  { id: 'spine', anchor: new THREE.Vector3(-6.4, BASE_Y + 4.8, -1.9), ox: -92, oy: -26 },
+  { id: 'ssd', anchor: new THREE.Vector3(-6.7, BASE_Y + 0.85, 2.55), ox: -84, oy: 42 },
+  { id: 'w1', anchor: new THREE.Vector3(-0.3, BASE_Y + 1.05, 1.65), ox: -16, oy: 78 },
+  { id: 'w26', anchor: new THREE.Vector3(0.8, BASE_Y + 1.55, -2.85), ox: 8, oy: -72 },
+  { id: 'cache', anchor: new THREE.Vector3(4.2, BASE_Y + 0.85, 2.55), ox: 64, oy: 56 },
+  { id: 'col', anchor: new THREE.Vector3(7.45, BASE_Y + 3.4, -1.55), ox: 84, oy: 12 }
+];
+const labelEls = labelDefs.map(def => {
+  const el = document.createElement('div');
+  el.className = 'lbl';
+  el.innerHTML = '<strong></strong><span></span>';
+  stage.appendChild(el);
+  return { ...def, el, dim: false, hiddenByMode: false };
+});
+
+// State
+let mode = 'baseline';
+let playing = true;
+let showLabels = true;
+let simTime = 0;
+let lastNow = performance.now();
+let camTransition = false;
+
+const desiredPos = DEFAULT_POS.clone();
+const desiredTgt = DEFAULT_TGT.clone();
+let curZoomFactor = 1.0;
+let desiredZoomFactor = 1.0;
+
+// Animated mechanism blend states
+let rejectScale = 1.0;
+let radarScale = 0.001;
+let lane1Width = 1.0;
+let gateAngle = 0.0;
+let sweepFold = 0.0;
+let pinFold = 1.0;
+let sweepAngle = 0.0;
+let pinTargetAngle = 0.4;
+let pinDrop = 0.0;
+
+function updateHud(cfg) {
+  const map = [
+    ['total', cfg.hud.total],
+    ['wait', cfg.hud.wait],
+    ['evict', cfg.hud.evict],
+    ['other', cfg.hud.other]
+  ];
+  map.forEach(([k, [val, sub, hi, dot]]) => {
+    document.getElementById(`st-${k}`).className = `stat ${hi}`;
+    document.getElementById(`dot-${k}`).style.background = dot;
+    document.getElementById(`val-${k}`).textContent = val;
+    document.getElementById(`sub-${k}`).textContent = sub;
+  });
+}
+
+function setMode(m) {
+  mode = m;
+  const cfg = MODES[m];
+  document.querySelectorAll('.modes .btn').forEach(b => b.classList.toggle('active', b.dataset.mode === m));
+
+  Object.keys(stackBlocks).forEach(k => {
+    stackBlocks[k].tgtH = cfg.blocks[k] * MS_TO_Y;
+  });
+  stackBlocks.other.mesh.material.color.setHex(cfg.otherColor);
+
+  // Recolor track rails to reflect mode semantics
+  const l1Col = m === 'fixed' ? PAL.mint : m === 'predictor' ? PAL.amber : m === 'cached' ? PAL.cobaltLight : PAL.coral;
+  lane1RailF.material.color.setHex(l1Col);
+  lane1RailB.material.color.setHex(l1Col);
+  const l2Col = m === 'fixed' ? PAL.mint : m === 'cached' ? PAL.cobaltLight : PAL.amber;
+  lane2RailF.material.color.setHex(l2Col);
+  lane2RailB.material.color.setHex(l2Col);
+  w1Cubes.forEach(c => c.mesh.material.color.setHex(m === 'fixed' ? PAL.mint : m === 'predictor' ? PAL.amber : PAL.coral));
+  w26Cubes.forEach(c => c.mesh.material.color.setHex(m === 'fixed' ? PAL.mintLight : PAL.amber));
+
+  // Update labels
+  labelEls.forEach(l => {
+    const [cls, title, sub, dim, hidden] = cfg.labels[l.id];
+    l.dim = !!dim;
+    l.hiddenByMode = !!hidden;
+    l.el.className = `lbl ${cls}` + (l.dim ? ' dim' : '');
+    l.el.firstElementChild.textContent = title;
+    l.el.lastElementChild.textContent = sub;
+    if (l.id === 'w26') {
+      if (m === 'fixed') l.anchor.set(-0.4, BASE_Y + 1.05, -1.05);
+      else l.anchor.set(0.8, BASE_Y + 1.55, -2.85);
+    }
+  });
+
+  updateHud(cfg);
+}
+
+document.querySelectorAll('.modes .btn').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+document.getElementById('playBtn').addEventListener('click', (e) => {
+  playing = !playing;
+  e.target.textContent = playing ? 'Pause' : 'Play';
+});
+document.getElementById('resetBtn').addEventListener('click', () => {
+  desiredPos.copy(DEFAULT_POS);
+  desiredTgt.copy(DEFAULT_TGT);
+  desiredZoomFactor = 1.0;
+  camTransition = true;
+});
+document.getElementById('labelsBtn').addEventListener('click', (e) => {
+  showLabels = !showLabels;
+  e.target.classList.toggle('off', !showLabels);
+  e.target.textContent = showLabels ? 'Labels' : 'Labels: Off';
+});
+controls.addEventListener('start', () => { camTransition = false; });
+
+let baseZoom = 1.0;
+function resize() {
+  const w = Math.max(1, stage.clientWidth);
+  const h = Math.max(1, stage.clientHeight);
+  const a = w / h;
+  const half = 6.9;
+  renderer.setSize(w, h, false);
+  camera.left = -half * a;
+  camera.right = half * a;
+  camera.top = half;
+  camera.bottom = -half;
+  baseZoom = a < 1.2 ? 0.62 : a < 1.55 ? 0.84 : 0.96;
+  camera.zoom = baseZoom * curZoomFactor;
+  camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(stage);
+resize();
+setMode('baseline');
+
+// Initialize stack blocks immediately to baseline heights on first frame
+Object.keys(stackBlocks).forEach(k => { stackBlocks[k].curH = stackBlocks[k].tgtH; });
+
+const tmp = new THREE.Vector3();
+function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+
+function edgeAnchor(cx, cy, hw, hh, ax, ay) {
+  const dx = ax - cx;
+  const dy = ay - cy;
+  if (Math.abs(dx) < 0.001 && Math.abs(dy) < 0.001) return [cx, cy];
+  const sx = Math.abs(dx) > 0.001 ? hw / Math.abs(dx) : 1e9;
+  const sy = Math.abs(dy) > 0.001 ? hh / Math.abs(dy) : 1e9;
+  const s = Math.min(sx, sy);
+  return [cx + dx * s, cy + dy * s];
+}
+
+function projectLabels() {
+  const w = stage.clientWidth;
+  const h = stage.clientHeight;
+  if (!showLabels) {
+    labelEls.forEach(item => { item.el.style.display = 'none'; });
+    leadersSvg.innerHTML = '';
+    return;
+  }
+
+  const scaleOff = Math.min(1, w / 820);
+  const padX = 10;
+  const padY = 10;
+  // Reserve top-right zone for the "drag to orbit" pill
+  const placed = [{ x: w - 62, y: 18, hw: 62, hh: 18 }];
+  let svgHtml = '';
+
+  labelEls.forEach(item => {
+    if (item.hiddenByMode) {
+      item.el.style.display = 'none';
+      return;
+    }
+    tmp.copy(item.anchor).project(camera);
+    const ax = ((tmp.x + 1) / 2) * w;
+    const ay = ((1 - tmp.y) / 2) * h;
+    if (ax < -20 || ax > w + 20 || ay < -20 || ay > h + 20) {
+      item.el.style.display = 'none';
+      return;
+    }
+    item.el.style.display = '';
+    const lw = item.el.offsetWidth || 144;
+    const lh = item.el.offsetHeight || 34;
+    const hw = lw / 2;
+    const hh = lh / 2;
+
+    let x = clamp(ax + item.ox * scaleOff, hw + padX, w - hw - padX);
+    let y = clamp(ay + item.oy * scaleOff, hh + padY, h - hh - padY);
+
+    for (let pass = 0; pass < 8; pass++) {
+      for (const p of placed) {
+        const overlapX = (hw + p.hw + 8) - Math.abs(x - p.x);
+        const overlapY = (hh + p.hh + 8) - Math.abs(y - p.y);
+        if (overlapX > 0 && overlapY > 0) {
+          if (overlapY <= overlapX) {
+            const canDown = (p.y + p.hh + hh + 8) <= (h - padY);
+            const canUp = (p.y - p.hh - hh - 8) >= padY;
+            if ((y >= p.y && canDown) || !canUp) {
+              y = clamp(p.y + p.hh + hh + 8, hh + padY, h - hh - padY);
+            } else {
+              y = clamp(p.y - p.hh - hh - 8, hh + padY, h - hh - padY);
+            }
+          } else {
+            const pushRight = x >= p.x;
+            const targetX = pushRight ? p.x + p.hw + hw + 8 : p.x - p.hw - hw - 8;
+            if (targetX >= hw + padX && targetX <= w - hw - padX) {
+              x = targetX;
+            } else {
+              const altX = pushRight ? p.x - p.hw - hw - 8 : p.x + p.hw + hw + 8;
+              x = clamp(altX, hw + padX, w - hw - padX);
+            }
+          }
+        }
+      }
+    }
+
+    placed.push({ x, y, hw, hh });
+    item.el.style.left = x.toFixed(1) + 'px';
+    item.el.style.top = y.toFixed(1) + 'px';
+
+    const [ex, ey] = edgeAnchor(x, y, hw, hh, ax, ay);
+    const op = item.dim ? 0.34 : 1;
+    svgHtml += `<g opacity="${op}">`;
+    svgHtml += `<line x1="${ex.toFixed(1)}" y1="${ey.toFixed(1)}" x2="${ax.toFixed(1)}" y2="${ay.toFixed(1)}" stroke="#fffdf8" stroke-width="3.6" stroke-linecap="round"/>`;
+    svgHtml += `<line x1="${ex.toFixed(1)}" y1="${ey.toFixed(1)}" x2="${ax.toFixed(1)}" y2="${ay.toFixed(1)}" stroke="#18181b" stroke-width="1.8" stroke-linecap="round"/>`;
+    svgHtml += `<circle cx="${ax.toFixed(1)}" cy="${ay.toFixed(1)}" r="4.8" fill="#fffdf8"/>`;
+    svgHtml += `<circle cx="${ax.toFixed(1)}" cy="${ay.toFixed(1)}" r="3.5" fill="#18181b"/>`;
+    svgHtml += `</g>`;
+  });
+
+  leadersSvg.innerHTML = svgHtml;
+}
+
+function animate(now) {
+  const dt = Math.max(0, Math.min(0.05, (now - lastNow) / 1000));
+  lastNow = now;
+  if (playing && !reduced) simTime += dt;
+
+  const isCached = mode === 'cached';
+  const isBase = mode === 'baseline';
+  const isPred = mode === 'predictor';
+  const isFixed = mode === 'fixed';
+  const lerpK = 1 - Math.exp(-dt * 7.5);
+
+  // 1. SPINE PULSE RING + ROUTER SYNC GATE (mx.eval)
+  const cycleSpeed = isCached ? 0.85 : isFixed ? 0.48 : isPred ? 0.32 : 0.24;
+  const rawPhase = (simTime * cycleSpeed) % 1;
+  // In non-cached modes, pause briefly at quantized layer steps to show mx.eval sync
+  let spineU = rawPhase;
+  let syncing = false;
+  if (!isCached) {
+    const steps = 4;
+    const scaled = rawPhase * steps;
+    const stepIdx = Math.floor(scaled);
+    const frac = scaled - stepIdx;
+    const holdFrac = isBase ? 0.42 : isPred ? 0.24 : 0.14;
+    if (frac < holdFrac) {
+      spineU = stepIdx / steps;
+      syncing = true;
+    } else {
+      spineU = (stepIdx + (frac - holdFrac) / (1 - holdFrac)) / steps;
+    }
+  }
+  pulseRing.position.y = 0.44 + spineU * (15 * 0.27);
+  // L2 golden N-Gram inlet packet smoothly drops into Layer 2
+  const ngU = (simTime * 0.7) % 1;
+  ngramPacket.position.set(-0.5 + ngU * 0.65, 0.34 - ngU * 0.22, 0);
+  ngramPacket.visible = true;
+
+  // Router Sync Gate arm clamps shut during sync holds
+  const tgtSyncRot = isCached ? 1.15 : (syncing ? 0.0 : 0.75);
+  syncArm.rotation.z += (tgtSyncRot - syncArm.rotation.z) * lerpK;
+  syncBar.material.color.setHex(isCached ? PAL.mint : (syncing ? PAL.coral : PAL.amber));
+  syncBeacon.material.color.setHex(isCached ? PAL.mint : (syncing ? PAL.coral : PAL.amberLight));
+
+  // Dispatch signal pulse travelling from Spine to SSD
+  dispatchPulse.visible = !isCached;
+  if (!isCached) {
+    const dpU = (simTime * (isFixed ? 1.4 : 0.9)) % 1;
+    dispatchPulse.position.copy(dispatchCurve.getPoint(dpU));
+  }
+
+  // 2. NVMe SSD PLATTER & 9-TRACK READ ARM
+  if (!isCached) {
+    platterGroup.rotation.y -= dt * (isFixed ? 4.2 : 2.8);
+    const trackIdx = Math.floor(simTime * (isFixed ? 8.5 : 5.5)) % readTrackTargets.length;
+    const tgt = readTrackTargets[trackIdx];
+    const desiredArmYaw = Math.atan2(-(tgt.z + 1.04), tgt.x + 0.18);
+    armPivot.rotation.y += (desiredArmYaw - armPivot.rotation.y) * (1 - Math.exp(-dt * 18));
+    armHead.material.color.setHex(tgt.col);
+  } else {
+    armPivot.rotation.y += (-1.35 - armPivot.rotation.y) * lerpK;
+  }
+
+  // 3. CENTER DUAL-LANE CONVEYOR BRIDGE
+  const tgtLane1W = isFixed ? 1.52 : 1.0;
+  lane1Width += (tgtLane1W - lane1Width) * lerpK;
+  lane1Bed.scale.z = lane1Width;
+  lane1RailF.position.z = 0.36 * lane1Width;
+  lane1RailB.position.z = -0.36 * lane1Width;
+
+  // Traffic Gate on Worker 1
+  const tgtGate = isBase ? 0.0 : isPred ? 0.48 : 1.32;
+  gateAngle += (tgtGate - gateAngle) * lerpK;
+  trafficGatePivot.rotation.x = -gateAngle;
+  gateLight.material.color.setHex(isBase ? PAL.coral : isPred ? PAL.amber : PAL.mint);
+
+  // Worker 1 cubes: backed up behind red gate in baseline, smooth flow in fixed, hidden in cached
+  w1Cubes.forEach((c, i) => {
+    if (isCached) {
+      c.mesh.visible = false;
+      return;
+    }
+    c.mesh.visible = true;
+    if (isBase) {
+      // Queue behind x = 0.25 with one cube trickling past the gate slowly
+      if (i < 4) {
+        const qx = -0.15 - i * 0.52 + Math.sin(simTime * 5 + i) * 0.03;
+        c.mesh.position.set(qx, 0.25, 0);
+      } else {
+        const u = ((simTime * 0.32 + (i - 4) * 0.5) % 1);
+        c.mesh.position.set(0.35 + u * 1.9, 0.25, 0);
+      }
+    } else if (isPred) {
+      const u = (c.phase + simTime * 0.45) % 1;
+      c.mesh.position.set(-2.05 + u * 4.15, 0.25, 0);
+    } else {
+      // Parallel dual-file smooth flow in Fix Wait + O(1)
+      const u = (c.phase + simTime * 0.68) % 1;
+      c.mesh.position.set(-2.05 + u * 4.15, 0.25, c.laneOffset);
+    }
+  });
+
+  // Background conveyor slats scroll
+  if (!isCached) {
+    const slatSpd = isFixed ? 1.6 : 1.1;
+    lane2Slats.forEach((slat, i) => {
+      const u = ((i / lane2Slats.length) + simTime * slatSpd * 0.2) % 1;
+      slat.position.x = -2.1 + u * 4.2;
+    });
+  }
+
+  // Diverter paddle: angles into reject bin in baseline, opens straight toward cache in predictor & fixed
+  const tgtDiv = isBase ? 0.68 : 0.0;
+  diverterPivot.rotation.y += (tgtDiv - diverterPivot.rotation.y) * lerpK;
+
+  // Reject Chute vs Rotating Golden Linear Predictor Radar Dish smooth morph
+  const tgtReject = isBase ? 1.0 : 0.001;
+  const tgtRadar = isPred ? 1.0 : 0.001;
+  rejectScale += (tgtReject - rejectScale) * lerpK;
+  radarScale += (tgtRadar - radarScale) * lerpK;
+  rejectGroup.scale.set(1, rejectScale, 1);
+  rejectGroup.visible = rejectScale > 0.03;
+  radarGroup.scale.set(radarScale, radarScale, radarScale);
+  radarGroup.visible = radarScale > 0.03;
+  if (radarGroup.visible) {
+    radarTurret.rotation.y = Math.sin(simTime * 1.45) * 0.65 + 0.35;
+  }
+
+  // Workers 2-6 cubes: dump into reject bin in baseline, deliver to cache in predictor & fixed
+  w26Cubes.forEach((c) => {
+    if (isCached) {
+      c.mesh.visible = false;
+      return;
+    }
+    c.mesh.visible = true;
+    const spd = isFixed ? 0.62 : isPred ? 0.52 : 0.46;
+    const u = (c.phase + simTime * spd) % 1;
+    if (isBase) {
+      if (u < 0.72) {
+        const t = u / 0.72;
+        c.mesh.position.set(-2.05 + t * 3.35, 0.25, c.zOff);
+        c.mesh.rotation.set(0, 0, 0);
+      } else {
+        // Diverted down slide chute into Reject Bin
+        const t = (u - 0.72) / 0.28;
+        c.mesh.position.set(1.3 + t * 0.08, 0.25 - t * 0.45, c.zOff - t * 1.45);
+        c.mesh.rotation.set(t * 1.4, t * 0.9, 0);
+      }
+    } else {
+      // Smoothly delivered toward Cache Carousel
+      c.mesh.position.set(-2.05 + u * 4.35, 0.25, c.zOff);
+      c.mesh.rotation.set(0, 0, 0);
+    }
+  });
+
+  // 4. 8 GiB CACHE CAROUSEL + O(N) SWEEP ARM vs O(1) DIRECT PIN
+  const wantSweep = isBase || isPred;
+  sweepFold += ((wantSweep ? 0.0 : 1.38) - sweepFold) * lerpK;
+  pinFold += ((wantSweep ? 1.38 : 0.0) - pinFold) * lerpK;
+  sweepArm.rotation.z = sweepFold;
+  laserCurtain.visible = wantSweep && sweepFold < 0.5;
+  laserTip.visible = laserCurtain.visible;
+  pinArm.rotation.z = pinFold;
+
+  if (wantSweep) {
+    const sweepSpeed = isBase ? 4.8 : 4.2;
+    sweepAngle = (sweepAngle + dt * sweepSpeed) % (Math.PI * 2);
+    sweepPivot.rotation.y = -sweepAngle;
+    // Light carousel tiles hot-pink as the scanner passes over them
+    carouselSlots.forEach(s => {
+      let diff = Math.abs(s.angle - sweepAngle);
+      if (diff > Math.PI) diff = Math.PI * 2 - diff;
+      if (diff < 0.24) {
+        s.flash = 1.0;
+        s.flashCol = PAL.pink;
+      }
+    });
+  } else {
+    // O(1) Direct-Index Pin hops cleanly to one single slot with zero ring scan
+    const step = Math.floor(simTime * (isCached ? 2.4 : 3.2));
+    const idx = (step * 7) % SLOT_COUNT;
+    pinTargetAngle = carouselSlots[idx].angle;
+    let dAng = pinTargetAngle - (-pinPivot.rotation.y);
+    while (dAng > Math.PI) dAng -= Math.PI * 2;
+    while (dAng < -Math.PI) dAng += Math.PI * 2;
+    pinPivot.rotation.y -= dAng * (1 - Math.exp(-dt * 12));
+    const subFrac = (simTime * (isCached ? 2.4 : 3.2)) % 1;
+    pinDrop = subFrac > 0.35 && subFrac < 0.72 ? 0.16 : 0.0;
+    pinStylus.position.y = -0.22 - pinDrop;
+    if (subFrac > 0.42 && subFrac < 0.55) {
+      carouselSlots[idx].flash = 1.0;
+      carouselSlots[idx].flashCol = PAL.mint;
+    }
+  }
+
+  carouselSlots.forEach(s => {
+    if (s.flash > 0) {
+      s.flash = Math.max(0, s.flash - dt * 2.8);
+      s.mesh.material.color.setHex(s.flash > 0.25 ? s.flashCol : s.baseCol);
+      s.mesh.position.y = s.baseY + Math.sin(s.flash * Math.PI) * 0.14;
+    } else {
+      s.mesh.material.color.setHex(s.baseCol);
+      s.mesh.position.y = s.baseY;
+    }
+  });
+
+  // 5. PRECISION 3D GLASS TELEMETRY COLUMN (spring smooth heights)
+  const order = ['compute', 'wait', 'evict', 'mlx', 'other'];
+  let yCursor = 0.28;
+  order.forEach(k => {
+    const b = stackBlocks[k];
+    b.curH += (b.tgtH - b.curH) * lerpK;
+    if (b.curH < 0.015) {
+      b.mesh.visible = false;
+    } else {
+      b.mesh.visible = true;
+      b.mesh.scale.y = b.curH;
+      b.mesh.position.y = yCursor + b.curH / 2;
+      yCursor += b.curH;
+    }
+  });
+  stackCap.position.y = yCursor + 0.06 + Math.sin(simTime * 3.0) * 0.015;
+  // Keep telemetry label anchored cleanly next to the top of the current column
+  const colLabel = labelEls.find(l => l.id === 'col');
+  if (colLabel) {
+    colLabel.anchor.y = BASE_Y + Math.max(1.2, Math.min(4.6, yCursor));
+  }
+
+  // Interruptible camera reset lerp
+  if (camTransition) {
+    camera.position.lerp(desiredPos, 0.09);
+    controls.target.lerp(desiredTgt, 0.09);
+    curZoomFactor += (desiredZoomFactor - curZoomFactor) * 0.09;
+    camera.zoom = baseZoom * curZoomFactor;
+    camera.updateProjectionMatrix();
+    if (
+      camera.position.distanceTo(desiredPos) < 0.025 &&
+      controls.target.distanceTo(desiredTgt) < 0.025 &&
+      Math.abs(curZoomFactor - desiredZoomFactor) < 0.002
+    ) {
+      camera.position.copy(desiredPos);
+      controls.target.copy(desiredTgt);
+      curZoomFactor = desiredZoomFactor;
+      camera.zoom = baseZoom * curZoomFactor;
+      camera.updateProjectionMatrix();
+      camTransition = false;
+    }
+  }
+
+  controls.update();
+  renderer.render(scene, camera);
+  projectLabels();
+  requestAnimationFrame(animate);
+}
+requestAnimationFrame(animate);
+</script>
+</body>
+</html>

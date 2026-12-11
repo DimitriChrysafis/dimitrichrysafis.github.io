@@ -1,0 +1,1441 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>104 GB Warehouse vs 36 GB Desk</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    height: 100%;
+    overflow: hidden;
+    background: #fbf7ef;
+    color: #18181b;
+    font-family: "Space Grotesk", system-ui, sans-serif;
+  }
+  #stage {
+    position: absolute;
+    inset: 46px 0 58px 0;
+    background:
+      radial-gradient(circle at 22% 18%, rgba(245, 158, 11, 0.08), transparent 46%),
+      radial-gradient(circle at 78% 24%, rgba(37, 99, 235, 0.08), transparent 46%),
+      radial-gradient(#d6cfc2 1px, transparent 1px);
+    background-size: 100% 100%, 100% 100%, 22px 22px;
+  }
+  canvas { display: block; width: 100%; height: 100%; cursor: grab; }
+  canvas:active { cursor: grabbing; }
+  .topbar {
+    position: absolute;
+    top: 0; left: 0; right: 0; height: 46px;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 6px 12px;
+    background: #fffdf8;
+    border-bottom: 2.5px solid #18181b;
+    z-index: 10;
+  }
+  .modes { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; overflow-x: auto; }
+  .btn {
+    appearance: none;
+    border: 2px solid #18181b;
+    background: #fffdf8;
+    color: #18181b;
+    font-family: "Space Grotesk", sans-serif;
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 7px;
+    box-shadow: 2.5px 2.5px 0 #18181b;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: transform 0.14s cubic-bezier(.34,1.56,.64,1), box-shadow 0.14s ease, background 0.14s ease;
+  }
+  .btn:hover { transform: translate(-1px, -1px); box-shadow: 3.5px 3.5px 0 #18181b; }
+  .btn:active { transform: translate(2px, 2px); box-shadow: 0.5px 0.5px 0 #18181b; }
+  .btn.active { background: #2563eb; color: #fff; }
+  .btn.mode-ssd.active { background: #ef4444; color: #fff; }
+  .btn.mode-tok.active { background: #10b981; color: #fff; }
+  .actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+  .btn-sm { font-family: "IBM Plex Mono", monospace; font-size: 10.5px; padding: 4px 8px; background: #fef3c7; }
+  .btn-sm.off { background: #f4eee2; color: #52525b; }
+  .hint {
+    position: absolute; right: 12px; top: 54px;
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 10px; font-weight: 600;
+    color: #52525b;
+    background: rgba(255, 253, 248, 0.92);
+    border: 1.5px solid #18181b;
+    border-radius: 6px;
+    padding: 2px 7px;
+    pointer-events: none;
+    z-index: 6;
+  }
+  .lbl {
+    position: absolute; left: 0; top: 0;
+    pointer-events: none;
+    transform: translate(-50%, -50%);
+    background: #fffdf8;
+    border: 2px solid #18181b;
+    border-radius: 8px;
+    box-shadow: 2.5px 2.5px 0 #18181b;
+    padding: 3px 8px;
+    font-size: 11px;
+    line-height: 1.24;
+    white-space: nowrap;
+    z-index: 5;
+    transition: opacity 0.2s ease;
+  }
+  .lbl strong { display: block; font-weight: 700; color: #18181b; }
+  .lbl span { display: block; font-family: "IBM Plex Mono", monospace; font-size: 9.5px; color: #52525b; }
+  .lbl.coral { background: #fee2e2; }
+  .lbl.coral strong { color: #b91c1c; }
+  .lbl.amber { background: #fef3c7; }
+  .lbl.amber strong { color: #b45309; }
+  .lbl.cobalt { background: #dbeafe; }
+  .lbl.cobalt strong { color: #1d4ed8; }
+  .lbl.mint { background: #d1fae5; }
+  .lbl.mint strong { color: #047857; }
+  .lbl.dim { opacity: 0.3; }
+  .hud {
+    position: absolute; left: 0; right: 0; bottom: 0; height: 58px;
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+    background: #fffdf8;
+    border-top: 2.5px solid #18181b;
+    z-index: 10;
+  }
+  .stat {
+    padding: 7px 11px;
+    border-right: 2px solid #18181b;
+    display: flex; flex-direction: column; justify-content: center;
+    transition: background 0.2s ease;
+  }
+  .stat:last-child { border-right: 0; }
+  .stat b {
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 13px; font-weight: 600;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .stat small {
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 10px; color: #52525b; margin-top: 1px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .dot { width: 9px; height: 9px; border-radius: 50%; border: 1.5px solid #18181b; flex-shrink: 0; }
+  .stat.hi-coral { background: #fee2e2; }
+  .stat.hi-cobalt { background: #dbeafe; }
+  .stat.hi-mint { background: #d1fae5; }
+  .stat.hi-amber { background: #fef3c7; }
+  @media (max-width: 640px) {
+    .topbar { height: 50px; padding: 6px 8px; }
+    #stage { inset: 50px 0 88px 0; }
+    .hud { height: 88px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .stat { border-bottom: 1.5px solid #18181b; padding: 5px 8px; }
+    .hint { display: none; }
+    .lbl { font-size: 9.5px; padding: 2px 6px; }
+    .lbl span { font-size: 8.5px; }
+  }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div class="topbar">
+  <div class="modes">
+    <button class="btn mode-ssd active" data-mode="whole">1. Whole Model (104 GB)</button>
+    <button class="btn" data-mode="ram">2. Fits in RAM (36 GB)</button>
+    <button class="btn mode-tok" data-mode="token">3. One Token (4.3 GB)</button>
+  </div>
+  <div class="actions">
+    <button class="btn btn-sm" id="playBtn">Pause</button>
+    <button class="btn btn-sm" id="resetBtn">Reset</button>
+    <button class="btn btn-sm" id="labelsBtn">Labels</button>
+  </div>
+</div>
+<div id="stage">
+  <svg id="leaders" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:4;"></svg>
+</div>
+<div class="hint">drag to orbit</div>
+<div class="hud">
+  <div class="stat hi-coral" id="st-ssd"><b><span class="dot" style="background:#ef4444"></span>104 GB SSD</b><small>68 GB experts + 32 GB n-gram</small></div>
+  <div class="stat" id="st-ram"><b><span class="dot" style="background:#2563eb"></span>36 GB M3 Max</b><small>28 GiB cap, 12.4 GiB peak</small></div>
+  <div class="stat" id="st-cache"><b><span class="dot" style="background:#10b981"></span>8 GiB Cache</b><small>3,106 / 24,576 (58% hit)</small></div>
+  <div class="stat" id="st-tok"><b><span class="dot" style="background:#f59e0b"></span>4.3 GB / Token</b><small>2.9 GB core + 480 experts</small></div>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+
+const stage = document.getElementById('stage');
+const leadersSvg = document.getElementById('leaders');
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+stage.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 200);
+const DEFAULT_POS = new THREE.Vector3(17.2, 15.2, 20.8);
+const DEFAULT_TGT = new THREE.Vector3(-0.2, 3.25, 0.05);
+camera.position.copy(DEFAULT_POS);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.copy(DEFAULT_TGT);
+controls.enableZoom = false;
+controls.enablePan = false;
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.minPolarAngle = 0.45;
+controls.maxPolarAngle = 1.24;
+
+// Warm paper studio key light + soft cool fill + hemisphere bounce
+scene.add(new THREE.HemisphereLight(0xfffdf7, 0xe5dccb, 1.28));
+
+const keyLight = new THREE.DirectionalLight(0xfff7e8, 1.82);
+keyLight.position.set(11.5, 23, 13.5);
+keyLight.castShadow = true;
+keyLight.shadow.mapSize.set(2048, 2048);
+Object.assign(keyLight.shadow.camera, { left: -16.5, right: 16.5, top: 15.5, bottom: -12.5, near: 1, far: 62 });
+keyLight.shadow.bias = -0.0004;
+keyLight.shadow.normalBias = 0.02;
+scene.add(keyLight);
+
+const coolFill = new THREE.DirectionalLight(0xdbeafe, 0.56);
+coolFill.position.set(-13, 11, -9);
+scene.add(coolFill);
+
+const gradData = new Uint8Array([
+  112, 112, 112, 255,
+  172, 172, 172, 255,
+  224, 224, 224, 255,
+  255, 255, 255, 255
+]);
+const toonGrad = new THREE.DataTexture(gradData, 4, 1, THREE.RGBAFormat);
+toonGrad.minFilter = THREE.NearestFilter;
+toonGrad.magFilter = THREE.NearestFilter;
+toonGrad.generateMipmaps = false;
+toonGrad.needsUpdate = true;
+
+const PAL = {
+  coral: 0xef4444,
+  coralLight: 0xfca5a5,
+  coralFlash: 0xfef08a,
+  cobalt: 0x2563eb,
+  cobaltDark: 0x1d4ed8,
+  cobaltDeep: 0x1e3a8a,
+  cobaltLight: 0x93c5fd,
+  amber: 0xf59e0b,
+  amberLight: 0xfde68a,
+  mint: 0x10b981,
+  mintLight: 0x6ee7b7,
+  mintDeep: 0x065f46,
+  silver: 0xebe6dd,
+  silverDark: 0xd7d0c4,
+  cream: 0xfffdf8,
+  paper: 0xece4d4,
+  floorRed: 0xf8d7da,
+  floorBlue: 0xd6e6ff,
+  tire: 0x334155,
+  visor: 0x0f172a,
+  ink: 0x18181b
+};
+
+const outlineMat = new THREE.MeshBasicMaterial({ color: PAL.ink, side: THREE.BackSide, depthWrite: true });
+const edgeLineMat = new THREE.LineBasicMaterial({ color: PAL.ink });
+const ssdOutlineMat = new THREE.MeshBasicMaterial({ color: PAL.ink, side: THREE.BackSide, depthWrite: true });
+const ssdEdgeLineMat = new THREE.LineBasicMaterial({ color: PAL.ink });
+
+function toon(color, extra = {}) {
+  return new THREE.MeshToonMaterial({ color, gradientMap: toonGrad, ...extra });
+}
+function addHull(mesh, scale = 1.09, mat = outlineMat) {
+  const h = new THREE.Mesh(mesh.geometry, mat);
+  if (Array.isArray(scale)) {
+    h.scale.set(scale[0], scale[1], scale[2]);
+  } else {
+    h.scale.setScalar(scale);
+  }
+  mesh.add(h);
+  return h;
+}
+function boxMesh(w, h, d, color, pos, parent = scene, {
+  radius = 0.08,
+  edge = true,
+  hull = true,
+  t = 0.045,
+  ssd = false,
+  castShadow = true,
+  receiveShadow = true,
+  matExtra = {}
+} = {}) {
+  const geo = radius > 0 ? new RoundedBoxGeometry(w, h, d, 2, radius) : new THREE.BoxGeometry(w, h, d);
+  const m = new THREE.Mesh(geo, toon(color, matExtra));
+  m.position.set(...pos);
+  m.castShadow = castShadow;
+  m.receiveShadow = receiveShadow;
+  if (hull) {
+    const outM = ssd ? ssdOutlineMat : outlineMat;
+    const hMesh = new THREE.Mesh(geo, outM);
+    hMesh.scale.set((w + 2 * t) / w, (h + 2 * t) / h, (d + 2 * t) / d);
+    m.add(hMesh);
+  }
+  if (edge) {
+    const eMat = ssd ? ssdEdgeLineMat : edgeLineMat;
+    const e = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(w, h, d), 20), eMat);
+    e.scale.setScalar(1.003);
+    m.add(e);
+  }
+  parent.add(m);
+  return m;
+}
+
+function makeScaleBadge(text, bg, border, fg) {
+  const cvs = document.createElement('canvas');
+  cvs.width = 256;
+  cvs.height = 96;
+  const ctx = cvs.getContext('2d');
+  ctx.clearRect(0, 0, cvs.width, cvs.height);
+  const r = 18;
+  const x = 10;
+  const y = 10;
+  const w = cvs.width - 20;
+  const h = cvs.height - 20;
+  ctx.fillStyle = '#18181b';
+  ctx.beginPath();
+  ctx.roundRect(x + 6, y + 6, w, h, r);
+  ctx.fill();
+  ctx.fillStyle = bg;
+  ctx.strokeStyle = border;
+  ctx.lineWidth = 7;
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, r);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = fg;
+  ctx.font = '700 40px "IBM Plex Mono", monospace';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, cvs.width / 2, cvs.height / 2 + 2);
+  const tex = new THREE.CanvasTexture(cvs);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  const mat = new THREE.SpriteMaterial({ map: tex, transparent: true });
+  const sp = new THREE.Sprite(mat);
+  sp.scale.set(0.92, 0.345, 1);
+  return sp;
+}
+
+function makeGearMesh(teeth, pitchR, thickness, bodyColor, hubColor, pinColor) {
+  const g = new THREE.Group();
+  const shape = new THREE.Shape();
+  const outerR = pitchR + 0.105;
+  const rootR = pitchR - 0.102;
+  const step = (Math.PI * 2) / teeth;
+
+  for (let i = 0; i < teeth; i++) {
+    const base = i * step;
+    const a0 = base - step * 0.25;
+    const a1 = base - step * 0.14;
+    const a2 = base + step * 0.14;
+    const a3 = base + step * 0.25;
+    const a4 = base + step * 0.75;
+    if (i === 0) {
+      shape.moveTo(Math.cos(a0) * rootR, Math.sin(a0) * rootR);
+    } else {
+      shape.lineTo(Math.cos(a0) * rootR, Math.sin(a0) * rootR);
+    }
+    shape.lineTo(Math.cos(a1) * outerR, Math.sin(a1) * outerR);
+    shape.lineTo(Math.cos(a2) * outerR, Math.sin(a2) * outerR);
+    shape.lineTo(Math.cos(a3) * rootR, Math.sin(a3) * rootR);
+    shape.lineTo(Math.cos(a4) * rootR, Math.sin(a4) * rootR);
+  }
+  shape.closePath();
+
+  const geo = new THREE.ExtrudeGeometry(shape, {
+    depth: thickness,
+    bevelEnabled: true,
+    bevelThickness: 0.022,
+    bevelSize: 0.018,
+    bevelSegments: 2,
+    curveSegments: 4
+  });
+  geo.center();
+  geo.rotateX(-Math.PI / 2);
+
+  const gearBody = new THREE.Mesh(geo, toon(bodyColor));
+  gearBody.castShadow = true;
+  gearBody.receiveShadow = true;
+  addHull(gearBody, [1.06, 1.18, 1.06]);
+  const edges = new THREE.LineSegments(new THREE.EdgesGeometry(geo, 30), edgeLineMat);
+  edges.scale.setScalar(1.004);
+  gearBody.add(edges);
+  g.add(gearBody);
+
+  const hub = new THREE.Mesh(new THREE.CylinderGeometry(pitchR * 0.44, pitchR * 0.46, thickness + 0.08, 18), toon(hubColor));
+  hub.castShadow = true;
+  addHull(hub, [1.14, 1.18, 1.14]);
+  g.add(hub);
+
+  const pin = new THREE.Mesh(new THREE.CylinderGeometry(pitchR * 0.2, pitchR * 0.2, thickness + 0.16, 12), toon(pinColor));
+  pin.castShadow = true;
+  addHull(pin, [1.22, 1.15, 1.22]);
+  g.add(pin);
+
+  return g;
+}
+
+function addSlabGrid(w, d, cx, cz, color) {
+  const pts = [];
+  const y = 0.244;
+  const hw = w / 2 - 0.22;
+  const hd = d / 2 - 0.22;
+  pts.push(
+    new THREE.Vector3(cx - hw, y, cz - hd), new THREE.Vector3(cx + hw, y, cz - hd),
+    new THREE.Vector3(cx + hw, y, cz - hd), new THREE.Vector3(cx + hw, y, cz + hd),
+    new THREE.Vector3(cx + hw, y, cz + hd), new THREE.Vector3(cx - hw, y, cz + hd),
+    new THREE.Vector3(cx - hw, y, cz + hd), new THREE.Vector3(cx - hw, y, cz - hd)
+  );
+  const geo = new THREE.BufferGeometry().setFromPoints(pts);
+  scene.add(new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.55 })));
+}
+
+// Ground shadow catcher
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(76, 76), new THREE.ShadowMaterial({ opacity: 0.17 }));
+ground.rotation.x = -Math.PI / 2;
+ground.receiveShadow = true;
+scene.add(ground);
+
+// Grounded tabletop diorama floor slabs with recessed shadow plinths
+boxMesh(8.0, 0.06, 5.8, PAL.tire, [-5.2, 0.03, -0.2], scene, { radius: 0.02, edge: false, hull: false, castShadow: true });
+boxMesh(8.4, 0.20, 6.2, PAL.floorRed, [-5.2, 0.14, -0.2], scene, { radius: 0.07, t: 0.048 });
+addSlabGrid(8.4, 6.2, -5.2, -0.2, 0xdca5aa);
+
+boxMesh(7.4, 0.06, 5.8, PAL.tire, [4.6, 0.03, -0.2], scene, { radius: 0.02, edge: false, hull: false, castShadow: true });
+boxMesh(7.8, 0.20, 6.2, PAL.floorBlue, [4.6, 0.14, -0.2], scene, { radius: 0.07, t: 0.048 });
+addSlabGrid(7.8, 6.2, 4.6, -0.2, 0x9abbf0);
+
+// LEFT: 104 GB SSD MEGA-WAREHOUSE
+const ssdGroup = new THREE.Group();
+scene.add(ssdGroup);
+const ssdDimTargets = [];
+const ssdSpriteTargets = [];
+
+// 68 GB Experts Tower (tall 7-story rack + heatsink controller cap + capacity scale)
+const expTower = new THREE.Group();
+expTower.position.set(-6.5, 0.24, -0.4);
+ssdGroup.add(expTower);
+
+const rackBase = boxMesh(3.7, 0.26, 3.1, PAL.coral, [0, 0.13, 0], expTower, { ssd: true });
+ssdDimTargets.push(rackBase);
+[[-1.65, -1.35], [1.65, -1.35], [-1.65, 1.35], [1.65, 1.35]].forEach(([px, pz]) => {
+  const p = boxMesh(0.22, 6.68, 0.22, PAL.coral, [px, 3.35, pz], expTower, { radius: 0.04, t: 0.038, ssd: true });
+  ssdDimTargets.push(p);
+});
+
+const crateColors = [PAL.coral, 0xf97316, PAL.coralLight, 0xfb7185];
+const expertCrates = [];
+const fetchableCrates = [];
+for (let f = 0; f < 7; f++) {
+  const sy = 0.9 + f * 0.91;
+  const shelf = boxMesh(3.6, 0.14, 3.0, PAL.cream, [0, sy, 0], expTower, { radius: 0.03, t: 0.035, ssd: true });
+  ssdDimTargets.push(shelf);
+  for (let cx = 0; cx < 4; cx++) {
+    for (let cz = 0; cz < 3; cz++) {
+      if (f === 6 && cx === 3 && cz === 2) continue;
+      const col = crateColors[(f + cx + cz) % crateColors.length];
+      const bx = -1.14 + cx * 0.76;
+      const by = sy - 0.36;
+      const bz = -0.82 + cz * 0.82;
+      const cr = boxMesh(0.66, 0.56, 0.66, col, [bx, by, bz], expTower, { radius: 0.06, t: 0.04, ssd: true });
+      ssdDimTargets.push(cr);
+      const entry = {
+        mesh: cr,
+        floor: f,
+        cx,
+        cz,
+        basePos: new THREE.Vector3(bx, by, bz),
+        baseColor: new THREE.Color(col),
+        flash: 0
+      };
+      expertCrates.push(entry);
+      if (f >= 1 && (cz === 2 || cx === 3)) fetchableCrates.push(entry);
+    }
+  }
+}
+
+const roof = boxMesh(3.84, 0.24, 3.24, PAL.coral, [0, 6.76, 0], expTower, { radius: 0.07, ssd: true });
+ssdDimTargets.push(roof);
+
+// Sculpted rooftop SSD controller / heatsink cap with ventilated cooling fins
+const ctrlHousing = boxMesh(2.78, 0.24, 2.16, PAL.cream, [0, 7.0, 0], expTower, { radius: 0.06, t: 0.038, ssd: true });
+const ctrlStrip = boxMesh(2.26, 0.1, 0.08, PAL.tire, [0, 7.0, 1.07], expTower, { radius: 0.02, edge: false, hull: false, ssd: true });
+ssdDimTargets.push(ctrlHousing, ctrlStrip);
+[
+  [-0.86, PAL.mintLight],
+  [-0.64, PAL.amber],
+  [-0.42, PAL.coralLight]
+].forEach(([lx, lcol]) => {
+  const led = boxMesh(0.11, 0.06, 0.05, lcol, [lx, 7.0, 1.11], expTower, { radius: 0.01, edge: false, hull: false, ssd: true });
+  ssdDimTargets.push(led);
+});
+for (let fi = 0; fi < 8; fi++) {
+  const fx = -1.05 + fi * 0.3;
+  const fin = boxMesh(0.11, 0.28, 1.76, PAL.silver, [fx, 7.26, 0], expTower, { radius: 0.025, t: 0.026, ssd: true });
+  ssdDimTargets.push(fin);
+}
+const finTie = boxMesh(2.38, 0.07, 0.36, PAL.coral, [0, 7.41, 0], expTower, { radius: 0.02, t: 0.024, ssd: true });
+ssdDimTargets.push(finTie);
+
+// Vertical capacity scale markers along the left side (0, 36 GB, 68 GB)
+const scaleMast = boxMesh(0.065, 6.68, 0.065, PAL.cream, [-2.08, 3.46, 1.48], expTower, { radius: 0.015, edge: false, t: 0.022, ssd: true });
+ssdDimTargets.push(scaleMast);
+for (let ty = 0.8; ty <= 6.2; ty += 0.9) {
+  const minor = boxMesh(0.16, 0.035, 0.04, PAL.ink, [-2.02, ty, 1.48], expTower, { radius: 0, edge: false, hull: false, ssd: true });
+  ssdDimTargets.push(minor);
+}
+[
+  { y: 0.18, text: '0 GB', bg: '#fffdf8', border: '#18181b', fg: '#18181b', tickCol: PAL.ink },
+  { y: 2.41, text: '36 GB', bg: '#dbeafe', border: '#2563eb', fg: '#1d4ed8', tickCol: PAL.cobalt },
+  { y: 6.76, text: '68 GB', bg: '#fee2e2', border: '#ef4444', fg: '#b91c1c', tickCol: PAL.coral }
+].forEach(mk => {
+  const tick = boxMesh(0.32, 0.065, 0.065, mk.tickCol, [-2.12, mk.y, 1.48], expTower, { radius: 0.01, edge: false, hull: false, ssd: true });
+  ssdDimTargets.push(tick);
+  const badge = makeScaleBadge(mk.text, mk.bg, mk.border, mk.fg);
+  badge.position.set(-2.68, mk.y, 1.54);
+  expTower.add(badge);
+  ssdSpriteTargets.push(badge);
+});
+
+// 32 GB N-Gram Filing Cabinet (sunny amber + animated top drawer)
+const ngramTower = new THREE.Group();
+ngramTower.position.set(-2.9, 0.24, -0.55);
+ssdGroup.add(ngramTower);
+
+const ngBody = boxMesh(2.4, 4.4, 2.3, PAL.amber, [0, 2.2, 0], ngramTower, { radius: 0.1, ssd: true });
+const ngCrown = boxMesh(2.54, 0.16, 2.44, PAL.amberLight, [0, 4.46, 0], ngramTower, { radius: 0.05, t: 0.036, ssd: true });
+ssdDimTargets.push(ngBody, ngCrown);
+
+for (let d = 0; d < 4; d++) {
+  const dy = 0.6 + d * 0.82;
+  const dr = boxMesh(2.02, 0.62, 0.16, PAL.amberLight, [0, dy, 1.15], ngramTower, { radius: 0.04, t: 0.034, ssd: true });
+  const tag = boxMesh(0.56, 0.15, 0.04, PAL.cream, [0, dy + 0.15, 1.24], ngramTower, { radius: 0.01, edge: false, t: 0.018, ssd: true });
+  const handle = boxMesh(0.58, 0.1, 0.11, PAL.ink, [0, dy - 0.11, 1.27], ngramTower, { radius: 0.02, edge: false, hull: false, ssd: true });
+  ssdDimTargets.push(dr, tag, handle);
+}
+
+// Recessed bay behind top drawer + animated sliding top drawer with 100-byte cards
+const topBay = boxMesh(1.94, 0.56, 0.1, PAL.tire, [0, 3.88, 1.12], ngramTower, { radius: 0.02, edge: false, hull: false, ssd: true });
+ssdDimTargets.push(topBay);
+
+const topDrawerGroup = new THREE.Group();
+topDrawerGroup.position.set(0, 3.88, 0);
+ngramTower.add(topDrawerGroup);
+
+const tdTray = boxMesh(1.86, 0.36, 1.26, PAL.cream, [0, -0.07, 0.52], topDrawerGroup, { radius: 0.03, t: 0.028, ssd: true });
+const tdFace = boxMesh(2.02, 0.62, 0.16, PAL.amberLight, [0, 0, 1.16], topDrawerGroup, { radius: 0.04, t: 0.034, ssd: true });
+const tdTag = boxMesh(0.56, 0.15, 0.04, PAL.cream, [0, 0.15, 1.25], topDrawerGroup, { radius: 0.01, edge: false, t: 0.018, ssd: true });
+const tdHandle = boxMesh(0.58, 0.1, 0.11, PAL.ink, [0, -0.11, 1.28], topDrawerGroup, { radius: 0.02, edge: false, hull: false, ssd: true });
+ssdDimTargets.push(tdTray, tdFace, tdTag, tdHandle);
+
+for (let ci = 0; ci < 5; ci++) {
+  const card = boxMesh(
+    1.58, 0.34, 0.055,
+    ci % 2 === 0 ? PAL.amberLight : PAL.cream,
+    [0, 0.05, 0.24 + ci * 0.18],
+    topDrawerGroup,
+    { radius: 0.01, edge: false, t: 0.018, ssd: true }
+  );
+  ssdDimTargets.push(card);
+}
+
+// 36 GB RAM Ceiling Blueprint Cut Plane
+const tapeGroup = new THREE.Group();
+tapeGroup.position.set(-5.0, 2.65, -0.2);
+scene.add(tapeGroup);
+
+const TAPE_W = 7.9;
+const TAPE_D = 5.7;
+const tapePlane = new THREE.Mesh(
+  new THREE.PlaneGeometry(TAPE_W, TAPE_D),
+  new THREE.MeshBasicMaterial({ color: PAL.cobalt, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false })
+);
+tapePlane.rotation.x = -Math.PI / 2;
+tapeGroup.add(tapePlane);
+
+const tapeBand = new THREE.Mesh(
+  new THREE.BoxGeometry(TAPE_W, 0.08, TAPE_D),
+  new THREE.MeshBasicMaterial({ color: PAL.cobalt, transparent: true, opacity: 0.22, depthWrite: false })
+);
+tapeGroup.add(tapeBand);
+
+const dashPts = [
+  new THREE.Vector3(-TAPE_W / 2, 0.02, -TAPE_D / 2),
+  new THREE.Vector3(TAPE_W / 2, 0.02, -TAPE_D / 2),
+  new THREE.Vector3(TAPE_W / 2, 0.02, TAPE_D / 2),
+  new THREE.Vector3(-TAPE_W / 2, 0.02, TAPE_D / 2),
+  new THREE.Vector3(-TAPE_W / 2, 0.02, -TAPE_D / 2)
+];
+const dashLine = new THREE.Line(
+  new THREE.BufferGeometry().setFromPoints(dashPts),
+  new THREE.LineDashedMaterial({ color: PAL.ink, dashSize: 0.34, gapSize: 0.18 })
+);
+dashLine.computeLineDistances();
+tapeGroup.add(dashLine);
+
+const innerPts = [
+  new THREE.Vector3(-TAPE_W / 2 + 0.14, 0.015, -TAPE_D / 2 + 0.14),
+  new THREE.Vector3(TAPE_W / 2 - 0.14, 0.015, -TAPE_D / 2 + 0.14),
+  new THREE.Vector3(TAPE_W / 2 - 0.14, 0.015, TAPE_D / 2 - 0.14),
+  new THREE.Vector3(-TAPE_W / 2 + 0.14, 0.015, TAPE_D / 2 - 0.14),
+  new THREE.Vector3(-TAPE_W / 2 + 0.14, 0.015, -TAPE_D / 2 + 0.14)
+];
+tapeGroup.add(new THREE.Line(
+  new THREE.BufferGeometry().setFromPoints(innerPts),
+  new THREE.LineBasicMaterial({ color: PAL.cobalt, transparent: true, opacity: 0.72 })
+));
+
+[[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => {
+  const cx = sx * (TAPE_W / 2);
+  const cz = sz * (TAPE_D / 2);
+  boxMesh(0.56, 0.1, 0.12, PAL.cobalt, [cx - sx * 0.24, 0.02, cz], tapeGroup, { radius: 0.02, edge: false, t: 0.024 });
+  boxMesh(0.12, 0.1, 0.56, PAL.cobalt, [cx, 0.02, cz - sz * 0.24], tapeGroup, { radius: 0.02, edge: false, t: 0.024 });
+  const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.38, 12), toon(PAL.cream));
+  pin.position.set(cx, 0.12, cz);
+  addHull(pin, [1.28, 1.12, 1.28]);
+  tapeGroup.add(pin);
+  const cap = new THREE.Mesh(new THREE.SphereGeometry(0.105, 12, 10), toon(PAL.cobalt));
+  cap.position.set(cx, 0.34, cz);
+  addHull(cap, 1.22);
+  tapeGroup.add(cap);
+});
+
+// RIGHT: 36 GB M3 MAX MAC STUDIO WORKBENCH
+const deskGroup = new THREE.Group();
+deskGroup.position.set(4.6, 0.24, -0.2);
+scene.add(deskGroup);
+
+// Recessed dark pedestal reveal + rounded brushed-silver/cream Studio chassis + bold cobalt top
+boxMesh(6.0, 0.14, 4.5, PAL.tire, [0, 0.07, 0], deskGroup, { radius: 0.05, edge: false, t: 0.032 });
+boxMesh(6.64, 0.96, 5.14, PAL.silver, [0, 0.62, 0], deskGroup, { radius: 0.22, edge: false, t: 0.048 });
+boxMesh(6.74, 0.24, 5.24, PAL.cobalt, [0, 1.21, 0], deskGroup, { radius: 0.1, t: 0.044 });
+
+// Subtle workbench zone lines on top cobalt surface
+const deskTrimPts = [
+  new THREE.Vector3(-0.48, 1.334, -2.35), new THREE.Vector3(-0.48, 1.334, 0.55),
+  new THREE.Vector3(-3.05, 1.334, 0.55), new THREE.Vector3(3.05, 1.334, 0.55)
+];
+deskGroup.add(new THREE.LineSegments(
+  new THREE.BufferGeometry().setFromPoints(deskTrimPts),
+  new THREE.LineBasicMaterial({ color: PAL.cobaltLight, transparent: true, opacity: 0.6 })
+));
+
+// Front Mac Studio cooling vents, I/O slots, and status LED
+boxMesh(3.86, 0.3, 0.05, PAL.silverDark, [0.55, 0.44, 2.55], deskGroup, { radius: 0.03, edge: false, hull: false, castShadow: false });
+for (let v = 0; v < 13; v++) {
+  boxMesh(0.085, 0.21, 0.05, PAL.tire, [-1.18 + v * 0.29, 0.44, 2.575], deskGroup, { radius: 0.015, edge: false, hull: false, castShadow: false });
+}
+boxMesh(0.18, 0.065, 0.04, PAL.ink, [-2.42, 0.44, 2.58], deskGroup, { radius: 0.015, edge: false, hull: false, castShadow: false });
+boxMesh(0.18, 0.065, 0.04, PAL.ink, [-2.12, 0.44, 2.58], deskGroup, { radius: 0.015, edge: false, hull: false, castShadow: false });
+boxMesh(0.4, 0.065, 0.04, PAL.ink, [-1.72, 0.44, 2.58], deskGroup, { radius: 0.015, edge: false, hull: false, castShadow: false });
+const powerLed = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 10), new THREE.MeshBasicMaterial({ color: PAL.mintLight }));
+powerLed.position.set(2.82, 0.44, 2.58);
+deskGroup.add(powerLed);
+
+// Right-side cooling intake louvres
+for (let sv = 0; sv < 9; sv++) {
+  boxMesh(0.05, 0.21, 0.09, PAL.tire, [3.33, 0.44, -1.4 + sv * 0.35], deskGroup, { radius: 0.015, edge: false, hull: false, castShadow: false });
+}
+
+// 28 GiB Cap / 12.4 GiB Peak Graduated Glass Memory Column
+const meterGroup = new THREE.Group();
+meterGroup.position.set(2.74, 1.33, -1.94);
+deskGroup.add(meterGroup);
+
+boxMesh(0.94, 0.16, 0.84, PAL.cobaltDark, [0, 0.08, 0], meterGroup, { radius: 0.05, t: 0.034 });
+
+const COL_H = 3.34;
+const glassGeo = new RoundedBoxGeometry(0.74, COL_H, 0.68, 2, 0.07);
+const glassMesh = new THREE.Mesh(
+  glassGeo,
+  new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.26, depthWrite: false })
+);
+glassMesh.position.set(0, 0.16 + COL_H / 2, 0);
+meterGroup.add(glassMesh);
+
+const glassHighlight = new THREE.Mesh(
+  new THREE.BoxGeometry(0.07, COL_H - 0.24, 0.015),
+  new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.58, depthWrite: false })
+);
+glassHighlight.position.set(-0.22, 0.16 + COL_H / 2, 0.345);
+meterGroup.add(glassHighlight);
+
+[[-0.36, -0.33], [0.36, -0.33], [-0.36, 0.33], [0.36, 0.33]].forEach(([rx, rz]) => {
+  boxMesh(0.055, COL_H + 0.06, 0.055, PAL.ink, [rx, 0.16 + COL_H / 2, rz], meterGroup, { radius: 0.01, edge: false, hull: false });
+});
+boxMesh(0.88, 0.15, 0.8, PAL.cream, [0, 0.16 + COL_H + 0.06, 0], meterGroup, { radius: 0.04, t: 0.034 });
+
+// Cobalt 12.4 GiB peak fill inside glass column (12.4 / 36 of column)
+const PEAK_H = (12.4 / 36) * (COL_H - 0.06);
+const peakFillGroup = new THREE.Group();
+peakFillGroup.position.set(0, 0.16, 0);
+meterGroup.add(peakFillGroup);
+boxMesh(0.56, PEAK_H, 0.5, PAL.cobalt, [0, PEAK_H / 2, 0], peakFillGroup, { radius: 0.04, t: 0.024 });
+boxMesh(0.56, 0.06, 0.5, PAL.cobaltLight, [0, PEAK_H, 0], peakFillGroup, { radius: 0.015, edge: false, hull: false, castShadow: false });
+
+// Coral 28 GiB cap collar ring (28 / 36 of column)
+const CAP_Y = 0.16 + (28 / 36) * (COL_H - 0.06);
+const capRing = new THREE.Group();
+capRing.position.set(0, CAP_Y, 0);
+meterGroup.add(capRing);
+boxMesh(0.9, 0.12, 0.09, PAL.coral, [0, 0, 0.36], capRing, { radius: 0.02, edge: false, t: 0.024 });
+boxMesh(0.9, 0.12, 0.09, PAL.coral, [0, 0, -0.36], capRing, { radius: 0.02, edge: false, t: 0.024 });
+boxMesh(0.09, 0.12, 0.72, PAL.coral, [-0.41, 0, 0], capRing, { radius: 0.02, edge: false, t: 0.024 });
+boxMesh(0.09, 0.12, 0.72, PAL.coral, [0.41, 0, 0], capRing, { radius: 0.02, edge: false, t: 0.024 });
+
+// Graduated scale ticks on front glass face
+[
+  { frac: 0.25, col: PAL.ink, w: 0.2 },
+  { frac: 12.4 / 36, col: PAL.cobalt, w: 0.34 },
+  { frac: 0.5, col: PAL.ink, w: 0.2 },
+  { frac: 28 / 36, col: PAL.coral, w: 0.36 },
+  { frac: 0.94, col: PAL.ink, w: 0.24 }
+].forEach(tk => {
+  const ty = 0.16 + tk.frac * (COL_H - 0.06);
+  boxMesh(tk.w, 0.036, 0.03, tk.col, [0.34 - tk.w / 2, ty, 0.352], meterGroup, { radius: 0, edge: false, hull: false, castShadow: false });
+});
+
+// 2.9 GB Always-On Core (bolted dark-blue core plate + two interlocking meshing gears)
+const coreGroup = new THREE.Group();
+coreGroup.position.set(-1.78, 1.33, -0.96);
+deskGroup.add(coreGroup);
+
+boxMesh(2.38, 0.86, 2.08, PAL.cobaltDark, [0, 0.43, 0], coreGroup, { radius: 0.1 });
+boxMesh(2.12, 0.1, 1.82, PAL.cobaltDeep, [0, 0.89, 0], coreGroup, { radius: 0.04, t: 0.028 });
+boxMesh(1.4, 0.14, 0.05, PAL.cobaltLight, [0, 0.42, 1.05], coreGroup, { radius: 0.02, edge: false, t: 0.018 });
+boxMesh(0.14, 0.08, 0.05, PAL.mintLight, [-0.88, 0.42, 1.06], coreGroup, { radius: 0.01, edge: false, hull: false });
+
+[[-0.98, -0.82], [0.98, -0.82], [-0.98, 0.82], [0.98, 0.82]].forEach(([bx, bz]) => {
+  const bolt = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.105, 0.16, 6), toon(PAL.amber));
+  bolt.position.set(bx, 0.96, bz);
+  bolt.castShadow = true;
+  addHull(bolt, [1.32, 1.24, 1.32]);
+  coreGroup.add(bolt);
+});
+
+const GEAR_N1 = 10;
+const GEAR_N2 = 8;
+const GEAR_R1 = 0.52;
+const GEAR_R2 = GEAR_R1 * (GEAR_N2 / GEAR_N1);
+const GEAR_DIST = GEAR_R1 + GEAR_R2 + 0.032;
+const GEAR_PHI = 0.28;
+
+const gearA = makeGearMesh(GEAR_N1, GEAR_R1, 0.2, PAL.cobaltLight, PAL.cobalt, PAL.amber);
+gearA.position.set(-0.45, 1.11, -0.1);
+coreGroup.add(gearA);
+
+const gearB = makeGearMesh(GEAR_N2, GEAR_R2, 0.2, PAL.cream, PAL.cobalt, PAL.cobaltDark);
+gearB.position.set(-0.45 + GEAR_DIST * Math.cos(GEAR_PHI), 1.11, -0.1 + GEAR_DIST * Math.sin(GEAR_PHI));
+coreGroup.add(gearB);
+const GEAR_PHASE = Math.PI / GEAR_N2 - Math.PI - GEAR_PHI * (1 + GEAR_N1 / GEAR_N2);
+
+// 8 GiB Hot Cache Matrix (5x4 tiles inside sleek recessed mint tray)
+const cacheGroup = new THREE.Group();
+cacheGroup.position.set(0.92, 1.33, -0.68);
+deskGroup.add(cacheGroup);
+
+boxMesh(2.58, 0.14, 2.12, PAL.mint, [0, 0.07, 0], cacheGroup, { radius: 0.06, t: 0.038 });
+boxMesh(2.34, 0.06, 1.88, PAL.mintDeep, [0, 0.15, 0], cacheGroup, { radius: 0.02, edge: false, hull: false });
+// Raised recessed-tray rim walls
+boxMesh(2.58, 0.22, 0.12, PAL.mint, [0, 0.18, 1.0], cacheGroup, { radius: 0.03, t: 0.03 });
+boxMesh(2.58, 0.22, 0.12, PAL.mint, [0, 0.18, -1.0], cacheGroup, { radius: 0.03, t: 0.03 });
+boxMesh(0.12, 0.22, 1.88, PAL.mint, [-1.23, 0.18, 0], cacheGroup, { radius: 0.03, t: 0.03 });
+boxMesh(0.12, 0.22, 1.88, PAL.mint, [1.23, 0.18, 0], cacheGroup, { radius: 0.03, t: 0.03 });
+
+const cacheSlots = [];
+const COL_HOT = new THREE.Color(PAL.mintLight);
+const COL_WARM = new THREE.Color(0xdcfce7);
+const COL_HIT_FLASH = new THREE.Color(0x34d399);
+const COL_EVICT_FLASH = new THREE.Color(PAL.coral);
+const COL_EMIT_HIT = new THREE.Color(0x10b981);
+const COL_EMIT_EVICT = new THREE.Color(0xdc2626);
+const COL_ZERO = new THREE.Color(0x000000);
+
+for (let r = 0; r < 4; r++) {
+  for (let c = 0; c < 5; c++) {
+    const idx = r * 5 + c;
+    const filled = idx < 12;
+    const baseY = filled ? 0.31 : 0.24;
+    const baseCol = filled ? PAL.mintLight : 0xdcfce7;
+    const slot = boxMesh(
+      0.36, filled ? 0.28 : 0.15, 0.34,
+      baseCol,
+      [-0.88 + c * 0.44, baseY, -0.63 + r * 0.42],
+      cacheGroup,
+      { radius: 0.045, t: 0.028 }
+    );
+    slot.userData = {
+      filled,
+      baseY,
+      baseColor: new THREE.Color(baseCol),
+      pulse: 0,
+      kind: 'hit'
+    };
+    cacheSlots.push(slot);
+  }
+}
+
+// ACTIVE TOKEN SHUTTLE + 4.3 GB CARGO
+const cartGroup = new THREE.Group();
+cartGroup.position.set(-0.22, 1.33, 1.48);
+deskGroup.add(cartGroup);
+
+const cartDeck = new THREE.Group();
+cartGroup.add(cartDeck);
+
+boxMesh(2.96, 0.3, 1.36, PAL.cream, [0, 0.36, 0], cartDeck, { radius: 0.11, edge: false, t: 0.042 });
+boxMesh(3.02, 0.09, 1.4, PAL.cobalt, [0, 0.36, 0], cartDeck, { radius: 0.03, edge: false, t: 0.024 });
+boxMesh(2.64, 0.08, 1.12, PAL.cobaltLight, [0, 0.53, 0], cartDeck, { radius: 0.03, t: 0.026 });
+
+// Front headlights on shuttle nose
+[-0.34, 0.34].forEach(hz => {
+  boxMesh(0.06, 0.08, 0.14, PAL.amberLight, [-1.51, 0.36, hz], cartDeck, { radius: 0.015, edge: false, t: 0.016 });
+});
+
+// Sleek wheels with cream hubcaps
+[[-0.98, 0.67], [0.98, 0.67], [-0.98, -0.67], [0.98, -0.67]].forEach(([wx, wz]) => {
+  const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.15, 18), toon(PAL.tire));
+  wheel.rotation.x = Math.PI / 2;
+  wheel.position.set(wx, 0.22, wz);
+  wheel.castShadow = true;
+  addHull(wheel, [1.18, 1.24, 1.18]);
+  cartGroup.add(wheel);
+
+  const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.17, 14), toon(PAL.cream));
+  hub.rotation.x = Math.PI / 2;
+  hub.position.set(wx, 0.22, wz);
+  cartGroup.add(hub);
+});
+
+// Rear cargo rail framing neatly stacked mini expert cubes
+boxMesh(1.18, 0.06, 0.06, PAL.cobaltDark, [0.68, 0.72, 0.48], cartDeck, { radius: 0.015, edge: false, t: 0.016 });
+boxMesh(1.18, 0.06, 0.06, PAL.cobaltDark, [0.68, 0.72, -0.48], cartDeck, { radius: 0.015, edge: false, t: 0.016 });
+boxMesh(0.06, 0.06, 0.96, PAL.cobaltDark, [1.24, 0.72, 0], cartDeck, { radius: 0.015, edge: false, t: 0.016 });
+[[0.12, 0.48], [1.24, 0.48], [0.12, -0.48], [1.24, -0.48]].forEach(([px, pz]) => {
+  boxMesh(0.06, 0.22, 0.06, PAL.cobaltDark, [px, 0.63, pz], cartDeck, { radius: 0.01, edge: false, hull: false });
+});
+
+const cartCubes = [];
+const cubeLayout = [
+  [0.34, 0.71, -0.22, PAL.mintLight],
+  [0.68, 0.71, -0.22, PAL.coral],
+  [1.02, 0.71, -0.22, PAL.mint],
+  [0.34, 0.71, 0.22, PAL.coral],
+  [0.68, 0.71, 0.22, PAL.mintLight],
+  [1.02, 0.71, 0.22, PAL.mint],
+  [0.51, 1.0, 0.0, PAL.mintLight],
+  [0.85, 1.0, 0.0, PAL.amber]
+];
+cubeLayout.forEach(([cx, cy, cz, ccol]) => {
+  const cb = boxMesh(0.27, 0.27, 0.27, ccol, [cx, cy, cz], cartDeck, { radius: 0.045, t: 0.026 });
+  cartCubes.push({ mesh: cb, baseY: cy, pulse: 0 });
+});
+
+// Sleek cel-shaded Token Character with expressive comic visor and blinking eyes
+const buddy = new THREE.Group();
+buddy.position.set(-0.74, 0.57, 0);
+cartDeck.add(buddy);
+
+const buddyBody = new THREE.Mesh(new THREE.SphereGeometry(0.47, 32, 24), toon(PAL.cobalt));
+buddyBody.position.y = 0.5;
+buddyBody.castShadow = true;
+addHull(buddyBody, 1.085);
+buddy.add(buddyBody);
+
+// Crown token crest
+const crestStem = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.055, 0.14, 10), toon(PAL.cobaltDark));
+crestStem.position.set(0, 0.98, 0);
+addHull(crestStem, [1.35, 1.12, 1.35]);
+buddy.add(crestStem);
+const crestOrb = new THREE.Mesh(new THREE.SphereGeometry(0.088, 16, 12), toon(PAL.amber));
+crestOrb.position.set(0, 1.08, 0);
+addHull(crestOrb, 1.24);
+buddy.add(crestOrb);
+
+// Glossy dark comic visor nestled cleanly into front face
+const visor = boxMesh(0.62, 0.29, 0.22, PAL.visor, [0, 0.53, 0.35], buddy, {
+  radius: 0.11, edge: false, t: 0.028, castShadow: false
+});
+const visorRim = boxMesh(0.5, 0.028, 0.03, PAL.cobaltLight, [0, 0.64, 0.455], buddy, {
+  radius: 0.01, edge: false, hull: false, castShadow: false
+});
+
+const buddyEyes = [];
+[-0.14, 0.14].forEach(ex => {
+  const eyeGroup = new THREE.Group();
+  eyeGroup.position.set(ex, 0.53, 0.468);
+  const eye = new THREE.Mesh(
+    new THREE.SphereGeometry(0.075, 16, 12),
+    new THREE.MeshBasicMaterial({ color: PAL.cream })
+  );
+  eye.scale.set(0.86, 1.18, 0.32);
+  eyeGroup.add(eye);
+  const glint = new THREE.Mesh(
+    new THREE.SphereGeometry(0.024, 10, 8),
+    new THREE.MeshBasicMaterial({ color: PAL.mintLight })
+  );
+  glint.position.set(0.024, 0.034, 0.024);
+  eyeGroup.add(glint);
+  buddy.add(eyeGroup);
+  buddyEyes.push(eyeGroup);
+});
+
+[-0.18, 0.18].forEach(sx => {
+  boxMesh(0.22, 0.12, 0.3, PAL.coral, [sx, 0.07, 0.04], buddy, { radius: 0.05, edge: false, t: 0.026 });
+});
+
+// GUIDE TUBES WITH TRANSLUCENT GLASS RIMS + ANIMATED FLOW TICKS
+const archCurve = new THREE.CatmullRomCurve3([
+  new THREE.Vector3(-4.65, 4.15, -0.15),
+  new THREE.Vector3(-0.7, 6.42, -0.35),
+  new THREE.Vector3(3.45, 4.15, -0.7),
+  new THREE.Vector3(5.52, 2.02, -0.88)
+]);
+
+const tokenCurve = new THREE.CatmullRomCurve3([
+  new THREE.Vector3(5.48, 2.0, -0.62),
+  new THREE.Vector3(4.98, 3.42, 0.34),
+  new THREE.Vector3(4.65, 2.38, 1.28)
+]);
+
+const ngramCurve = new THREE.CatmullRomCurve3([
+  new THREE.Vector3(-2.9, 4.12, 0.92),
+  new THREE.Vector3(0.65, 5.42, 1.88),
+  new THREE.Vector3(4.2, 2.42, 1.38)
+]);
+
+const flowTicks = [];
+const zAxis = new THREE.Vector3(0, 0, 1);
+
+function buildGuideTube(curve, color, rOuter, tickCount, speed) {
+  // Translucent outer glass sleeve
+  scene.add(new THREE.Mesh(
+    new THREE.TubeGeometry(curve, 52, rOuter, 14, false),
+    new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.2, depthWrite: false })
+  ));
+  // Tinted inner energy core
+  scene.add(new THREE.Mesh(
+    new THREE.TubeGeometry(curve, 52, rOuter * 0.7, 10, false),
+    new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.36, depthWrite: false })
+  ));
+
+  // Crisp upper & lower glass rim hairlines
+  const samples = curve.getPoints(48);
+  const topPts = samples.map(p => new THREE.Vector3(p.x, p.y + rOuter * 0.98, p.z));
+  const botPts = samples.map(p => new THREE.Vector3(p.x, p.y - rOuter * 0.98, p.z));
+  const rimMat = new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.52 });
+  scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(topPts), rimMat));
+  scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(botPts), rimMat));
+
+  // Endpoint mounting nozzle collars
+  [0.015, 0.985].forEach(u => {
+    const collar = new THREE.Mesh(
+      new THREE.TorusGeometry(rOuter * 1.15, 0.032, 8, 16),
+      toon(PAL.cream)
+    );
+    collar.position.copy(curve.getPointAt(u));
+    collar.quaternion.setFromUnitVectors(zAxis, curve.getTangentAt(u).normalize());
+    addHull(collar, 1.24);
+    scene.add(collar);
+  });
+
+  // Animated flow tick rings gliding along the tube
+  for (let i = 0; i < tickCount; i++) {
+    const ring = new THREE.Mesh(
+      new THREE.TorusGeometry(rOuter * 1.06, 0.022, 6, 14),
+      new THREE.MeshBasicMaterial({ color: PAL.cream, transparent: true, opacity: 0.88 })
+    );
+    scene.add(ring);
+    flowTicks.push({ mesh: ring, curve, phase: i / tickCount, speed });
+  }
+}
+
+buildGuideTube(archCurve, PAL.coral, 0.135, 7, 0.24);
+buildGuideTube(tokenCurve, PAL.mint, 0.11, 4, 0.34);
+buildGuideTube(ngramCurve, PAL.amber, 0.095, 5, 0.3);
+
+// Flying crates and golden 100-byte N-gram cards
+const flyers = [];
+for (let i = 0; i < 6; i++) {
+  const isSsd = i < 4;
+  const m = boxMesh(0.42, 0.42, 0.42, isSsd ? PAL.coral : PAL.mint, [0, -10, 0], scene, { radius: 0.07, t: 0.036 });
+  flyers.push({ mesh: m, phase: isSsd ? i / 4 : (i - 4) / 2, curve: isSsd ? archCurve : tokenCurve, kind: isSsd ? 'ssd' : 'hit' });
+}
+const envelopes = [];
+for (let i = 0; i < 3; i++) {
+  const env = boxMesh(0.42, 0.09, 0.28, PAL.amber, [0, -10, 0], scene, { radius: 0.02, t: 0.028 });
+  envelopes.push({ mesh: env, phase: i / 3 });
+}
+
+// Pop puff particles
+const puffs = [];
+for (let i = 0; i < 12; i++) {
+  const p = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 8), toon(PAL.mintLight));
+  addHull(p, 1.22);
+  p.visible = false;
+  scene.add(p);
+  puffs.push({ mesh: p, life: 0, vel: new THREE.Vector3() });
+}
+function spawnPuff(pos, color) {
+  let spawned = 0;
+  for (const p of puffs) {
+    if (p.life <= 0 && spawned < 3) {
+      p.life = 1;
+      p.mesh.visible = true;
+      p.mesh.material.color.setHex(color);
+      p.mesh.position.copy(pos);
+      p.vel.set((Math.random() - 0.5) * 1.8, 1.2 + Math.random() * 1.3, (Math.random() - 0.5) * 1.8);
+      spawned++;
+    }
+  }
+}
+
+// Perimeter labels with 3D anchors and dedicated screen offsets
+const labelDefs = [
+  { id: 'exp', anchor: new THREE.Vector3(-6.5, 7.55, -0.4), ox: -158, oy: -28, cls: 'coral', title: '68 GB Experts Tower', sub: '48 x 512 = 24,576 on SSD' },
+  { id: 'ng', anchor: new THREE.Vector3(-2.9, 4.75, -0.55), ox: 28, oy: -94, cls: 'amber', title: '32 GB N-Gram Table', sub: '100 B rows on SSD' },
+  { id: 'line', anchor: new THREE.Vector3(-7.6, 2.65, 2.3), ox: -130, oy: 74, cls: 'cobalt', title: '36 GB RAM Ceiling', sub: 'all memory in M3 Max' },
+  { id: 'core', anchor: new THREE.Vector3(2.82, 2.95, -1.16), ox: 36, oy: -130, cls: 'cobalt', title: '2.9 GB Always-On Core', sub: 'attn + routers + shared' },
+  { id: 'meter', anchor: new THREE.Vector3(7.34, 4.3, -2.14), ox: 94, oy: -54, cls: 'cobalt', title: '28 GiB Cap / 12.4 Peak', sub: 'measured live in RAM' },
+  { id: 'cache', anchor: new THREE.Vector3(6.1, 2.0, -0.88), ox: 118, oy: 6, cls: 'mint', title: '8 GiB Hot Cache', sub: '3,106 slots (58% hit)' },
+  { id: 'buddy', anchor: new THREE.Vector3(4.1, 2.4, 1.28), ox: 108, oy: 64, cls: 'cobalt', title: 'Active Token: 4.3 GB', sub: '2.9 GB + 480 experts' }
+];
+const labelEls = labelDefs.map(def => {
+  const el = document.createElement('div');
+  el.className = `lbl ${def.cls}`;
+  el.innerHTML = `<strong>${def.title}</strong><span>${def.sub}</span>`;
+  stage.appendChild(el);
+  return { ...def, el };
+});
+
+// Mode state and smooth interruptible camera transitions
+let mode = 'whole';
+let playing = true;
+let showLabels = true;
+let simTime = 0;
+let lastNow = performance.now();
+let camTransition = false;
+let fetchCursor = 0;
+let cacheHitCursor = 0;
+let cacheEvictCursor = 3;
+let cartBounce = 0;
+
+const CAM_PRESETS = {
+  whole: { pos: DEFAULT_POS.clone(), tgt: DEFAULT_TGT.clone(), zoom: 1.0 },
+  ram: { pos: new THREE.Vector3(14.5, 12.6, 15.6), tgt: new THREE.Vector3(3.8, 2.45, -0.25), zoom: 1.22 },
+  token: { pos: new THREE.Vector3(12.8, 11.0, 14.5), tgt: new THREE.Vector3(3.4, 2.25, 0.45), zoom: 1.3 }
+};
+const desiredPos = DEFAULT_POS.clone();
+const desiredTgt = DEFAULT_TGT.clone();
+let desiredZoomFactor = 1.0;
+let curZoomFactor = 1.0;
+
+function setMode(m) {
+  mode = m;
+  document.querySelectorAll('.modes .btn').forEach(b => b.classList.toggle('active', b.dataset.mode === m));
+  const p = CAM_PRESETS[m];
+  desiredPos.copy(p.pos);
+  desiredTgt.copy(p.tgt);
+  desiredZoomFactor = p.zoom;
+  camTransition = true;
+
+  const ssdOpacity = m === 'whole' ? 1.0 : m === 'ram' ? 0.24 : 0.34;
+  ssdDimTargets.forEach(mesh => {
+    mesh.material.transparent = ssdOpacity < 1;
+    mesh.material.opacity = ssdOpacity;
+  });
+  ssdSpriteTargets.forEach(sp => {
+    sp.material.opacity = ssdOpacity;
+  });
+  ssdOutlineMat.transparent = ssdOpacity < 1;
+  ssdOutlineMat.opacity = ssdOpacity;
+  ssdEdgeLineMat.transparent = ssdOpacity < 1;
+  ssdEdgeLineMat.opacity = ssdOpacity;
+
+  tapeGroup.visible = m === 'whole';
+  capRing.scale.setScalar(m === 'ram' ? 1.12 : 1.0);
+
+  labelEls.forEach(l => {
+    let dim = false;
+    if (m === 'ram' && (l.id === 'exp' || l.id === 'ng' || l.id === 'line')) dim = true;
+    if (m === 'token' && (l.id === 'exp' || l.id === 'line' || l.id === 'meter')) dim = true;
+    l.dim = dim;
+    l.el.classList.toggle('dim', dim);
+    l.hiddenByMode = (l.id === 'line' && m !== 'whole');
+  });
+
+  document.getElementById('st-ssd').className = 'stat' + (m === 'whole' ? ' hi-coral' : '');
+  document.getElementById('st-ram').className = 'stat' + (m === 'ram' ? ' hi-cobalt' : '');
+  document.getElementById('st-cache').className = 'stat' + (m === 'ram' ? ' hi-mint' : '');
+  document.getElementById('st-tok').className = 'stat' + (m === 'token' ? ' hi-amber' : '');
+}
+
+document.querySelectorAll('.modes .btn').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+document.getElementById('playBtn').addEventListener('click', (e) => {
+  playing = !playing;
+  e.target.textContent = playing ? 'Pause' : 'Play';
+});
+document.getElementById('resetBtn').addEventListener('click', () => {
+  const p = CAM_PRESETS[mode];
+  desiredPos.copy(p.pos);
+  desiredTgt.copy(p.tgt);
+  desiredZoomFactor = p.zoom;
+  camTransition = true;
+});
+document.getElementById('labelsBtn').addEventListener('click', (e) => {
+  showLabels = !showLabels;
+  e.target.classList.toggle('off', !showLabels);
+  e.target.textContent = showLabels ? 'Labels' : 'Labels: Off';
+});
+controls.addEventListener('start', () => { camTransition = false; });
+
+let baseZoom = 1.0;
+function resize() {
+  const w = Math.max(1, stage.clientWidth);
+  const h = Math.max(1, stage.clientHeight);
+  const a = w / h;
+  const half = 7.9;
+  renderer.setSize(w, h, false);
+  camera.left = -half * a;
+  camera.right = half * a;
+  camera.top = half;
+  camera.bottom = -half;
+  baseZoom = a < 1.2 ? 0.62 : a < 1.55 ? 0.84 : 0.94;
+  camera.zoom = baseZoom * curZoomFactor;
+  camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(stage);
+resize();
+setMode('whole');
+camTransition = false;
+
+const tmp = new THREE.Vector3();
+const tmpTan = new THREE.Vector3();
+const FLASH_GOLD = new THREE.Color(0xfef9c3);
+const FLASH_EMIT = new THREE.Color(0xf59e0b);
+function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+
+function edgeAnchor(cx, cy, hw, hh, ax, ay) {
+  const dx = ax - cx;
+  const dy = ay - cy;
+  if (Math.abs(dx) < 0.001 && Math.abs(dy) < 0.001) return [cx, cy];
+  const sx = Math.abs(dx) > 0.001 ? hw / Math.abs(dx) : 1e9;
+  const sy = Math.abs(dy) > 0.001 ? hh / Math.abs(dy) : 1e9;
+  const s = Math.min(sx, sy);
+  return [cx + dx * s, cy + dy * s];
+}
+
+function projectLabels() {
+  const w = stage.clientWidth;
+  const h = stage.clientHeight;
+  if (!showLabels) {
+    labelEls.forEach(item => { item.el.style.display = 'none'; });
+    leadersSvg.innerHTML = '';
+    return;
+  }
+
+  const scaleOff = Math.min(1, w / 800);
+  const padX = 10;
+  const padY = 10;
+  // Reserve top-right drag-to-orbit pill region so labels never overlap it
+  const placed = w > 640 ? [{ x: w - 58, y: 18, hw: 54, hh: 14 }] : [];
+  let svgHtml = '';
+
+  labelEls.forEach(item => {
+    if (item.hiddenByMode) {
+      item.el.style.display = 'none';
+      return;
+    }
+    tmp.copy(item.anchor).project(camera);
+    const ax = ((tmp.x + 1) / 2) * w;
+    const ay = ((1 - tmp.y) / 2) * h;
+    if (ax < -20 || ax > w + 20 || ay < -20 || ay > h + 20) {
+      item.el.style.display = 'none';
+      return;
+    }
+    item.el.style.display = '';
+    const lw = item.el.offsetWidth || 132;
+    const lh = item.el.offsetHeight || 34;
+    const hw = lw / 2;
+    const hh = lh / 2;
+
+    let x = clamp(ax + item.ox * scaleOff, hw + padX, w - hw - padX);
+    let y = clamp(ay + item.oy * scaleOff, hh + padY, h - hh - padY);
+
+    for (let pass = 0; pass < 7; pass++) {
+      for (const p of placed) {
+        const overlapX = (hw + p.hw + 8) - Math.abs(x - p.x);
+        const overlapY = (hh + p.hh + 8) - Math.abs(y - p.y);
+        if (overlapX > 0 && overlapY > 0) {
+          if (overlapY <= overlapX) {
+            const canDown = (p.y + p.hh + hh + 8) <= (h - padY);
+            const canUp = (p.y - p.hh - hh - 8) >= padY;
+            if ((y >= p.y && canDown) || !canUp) {
+              y = clamp(p.y + p.hh + hh + 8, hh + padY, h - hh - padY);
+            } else {
+              y = clamp(p.y - p.hh - hh - 8, hh + padY, h - hh - padY);
+            }
+          } else {
+            const pushRight = x >= p.x;
+            const targetX = pushRight ? p.x + p.hw + hw + 8 : p.x - p.hw - hw - 8;
+            if (targetX >= hw + padX && targetX <= w - hw - padX) {
+              x = targetX;
+            } else {
+              const altX = pushRight ? p.x - p.hw - hw - 8 : p.x + p.hw + hw - 8;
+              x = clamp(altX, hw + padX, w - hw - padX);
+            }
+          }
+        }
+      }
+    }
+
+    placed.push({ x, y, hw, hh });
+    item.el.style.left = x.toFixed(1) + 'px';
+    item.el.style.top = y.toFixed(1) + 'px';
+
+    const [ex, ey] = edgeAnchor(x, y, hw, hh, ax, ay);
+    const op = item.dim ? 0.3 : 1;
+    svgHtml += `<g opacity="${op}">`;
+    svgHtml += `<line x1="${ex.toFixed(1)}" y1="${ey.toFixed(1)}" x2="${ax.toFixed(1)}" y2="${ay.toFixed(1)}" stroke="#fffdf8" stroke-width="3.6" stroke-linecap="round"/>`;
+    svgHtml += `<line x1="${ex.toFixed(1)}" y1="${ey.toFixed(1)}" x2="${ax.toFixed(1)}" y2="${ay.toFixed(1)}" stroke="#18181b" stroke-width="1.8" stroke-linecap="round"/>`;
+    svgHtml += `<circle cx="${ax.toFixed(1)}" cy="${ay.toFixed(1)}" r="4.8" fill="#fffdf8"/>`;
+    svgHtml += `<circle cx="${ax.toFixed(1)}" cy="${ay.toFixed(1)}" r="3.5" fill="#18181b"/>`;
+    svgHtml += `</g>`;
+  });
+
+  leadersSvg.innerHTML = svgHtml;
+}
+
+function animate(now) {
+  const dt = Math.max(0, Math.min(0.05, (now - lastNow) / 1000));
+  lastNow = now;
+  if (playing && !reduced) simTime += dt;
+
+  // Counter-rotating meshing core gears
+  gearA.rotation.y = simTime * 1.15;
+  gearB.rotation.y = GEAR_PHASE - (GEAR_N1 / GEAR_N2) * gearA.rotation.y;
+
+  // Token shuttle character clean hop + gentle visor blink
+  const hop = Math.abs(Math.sin(simTime * 3.8));
+  buddy.position.y = 0.57 + hop * 0.14;
+  const stretch = 1 + (hop - 0.5) * 0.08;
+  buddy.scale.set(1 / Math.sqrt(stretch), stretch, 1 / Math.sqrt(stretch));
+  buddy.rotation.y = Math.sin(simTime * 1.6) * 0.22;
+
+  const blinkCycle = simTime % 3.6;
+  const eyeScaleY = (blinkCycle > 3.42 && blinkCycle < 3.55) ? 0.14 : 1.0;
+  buddyEyes.forEach(eg => { eg.scale.y = eyeScaleY; });
+
+  // Subtle shuttle suspension bounce on payload delivery
+  if (cartBounce > 0) {
+    cartBounce = Math.max(0, cartBounce - dt * 4.5);
+    cartDeck.position.y = -Math.sin(cartBounce * Math.PI) * 0.045;
+  } else if (cartDeck.position.y !== 0) {
+    cartDeck.position.y = 0;
+  }
+
+  // Subtle live shimmer on 12.4 GiB peak fill
+  peakFillGroup.scale.y = 1 + Math.sin(simTime * 2.2) * 0.025;
+
+  // Subtle blueprint float on 36 GB RAM ceiling cut
+  tapeGroup.position.y = 2.65 + Math.sin(simTime * 2.4) * 0.03;
+
+  // Animated flow ticks along translucent glass tubes
+  const flowMul = mode === 'token' ? 1.55 : 1.0;
+  flowTicks.forEach(tk => {
+    const u = (tk.phase + simTime * tk.speed * flowMul) % 1;
+    tk.mesh.position.copy(tk.curve.getPointAt(u));
+    tmpTan.copy(tk.curve.getTangentAt(u)).normalize();
+    tk.mesh.quaternion.setFromUnitVectors(zAxis, tmpTan);
+    const fade = u < 0.08 ? u / 0.08 : u > 0.92 ? (1 - u) / 0.08 : 1;
+    tk.mesh.scale.setScalar(Math.max(0.01, fade));
+  });
+
+  // Flying crates + shelf-fetch highlights + cache hit/eviction animations
+  const speed = mode === 'token' ? 0.48 : 0.28;
+  flyers.forEach((f, idx) => {
+    const prev = (f.phase + (simTime - dt) * speed) % 1;
+    const u = (f.phase + simTime * speed) % 1;
+    f.mesh.position.copy(f.curve.getPoint(u));
+    f.mesh.rotation.x = u * Math.PI * 2;
+    f.mesh.rotation.y = u * Math.PI * 3;
+    const sc = u < 0.1 ? u / 0.1 : u > 0.9 ? (1 - u) / 0.1 : 1;
+    f.mesh.scale.setScalar(Math.max(0.01, sc));
+
+    if (playing && !reduced && u < prev) {
+      spawnPuff(f.curve.getPoint(1), f.kind === 'hit' ? PAL.mintLight : PAL.coralLight);
+      if (f.kind === 'ssd') {
+        // Trigger live shelf-fetch pop and gold highlight on Experts Tower
+        const picked = fetchableCrates[fetchCursor % fetchableCrates.length];
+        fetchCursor = (fetchCursor + 5) % fetchableCrates.length;
+        if (picked) picked.flash = 1.0;
+
+        // Trigger coral eviction/overwrite flash cycling across all 20 cache tiles
+        const evSlot = cacheSlots[cacheEvictCursor % cacheSlots.length];
+        cacheEvictCursor = (cacheEvictCursor + 7) % cacheSlots.length;
+        evSlot.userData.pulse = 1.0;
+        evSlot.userData.kind = 'evict';
+      } else {
+        // Trigger smooth emerald hit flash cycling across all 20 cache tiles
+        const hitSlot = cacheSlots[cacheHitCursor % cacheSlots.length];
+        cacheHitCursor = (cacheHitCursor + 3) % cacheSlots.length;
+        hitSlot.userData.pulse = 1.0;
+        hitSlot.userData.kind = 'hit';
+
+        // Bounce shuttle and pulse a stacked expert cube
+        cartBounce = 1.0;
+        const cb = cartCubes[(Math.floor(simTime * 5) + idx) % cartCubes.length];
+        cb.pulse = 1.0;
+      }
+    }
+  });
+
+  // Live Experts Tower shelf-fetch highlights
+  expertCrates.forEach(c => {
+    if (c.flash > 0) {
+      c.flash = Math.max(0, c.flash - dt * 1.9);
+      const wave = Math.sin(c.flash * Math.PI);
+      const dz = c.cz === 2 ? 0.34 : 0.12;
+      const dx = c.cx === 3 ? 0.34 : 0.08;
+      c.mesh.position.set(c.basePos.x + dx * wave, c.basePos.y + 0.05 * wave, c.basePos.z + dz * wave);
+      c.mesh.material.color.copy(c.baseColor).lerp(FLASH_GOLD, wave * 0.85);
+      c.mesh.material.emissive.copy(FLASH_EMIT);
+      c.mesh.material.emissiveIntensity = wave * 0.55;
+    } else if (c.mesh.material.emissiveIntensity !== 0) {
+      c.mesh.position.copy(c.basePos);
+      c.mesh.material.color.copy(c.baseColor);
+      c.mesh.material.emissive.copy(COL_ZERO);
+      c.mesh.material.emissiveIntensity = 0;
+    }
+  });
+
+  // 100-byte N-Gram cards + synchronized top filing drawer slide
+  const envSpeed = mode === 'token' ? 0.54 : 0.34;
+  let drawerOpen = 0;
+  envelopes.forEach(e => {
+    const prev = (e.phase + (simTime - dt) * envSpeed) % 1;
+    const u = (e.phase + simTime * envSpeed) % 1;
+    e.mesh.position.copy(ngramCurve.getPoint(u));
+    e.mesh.rotation.z = Math.sin(u * Math.PI * 4) * 0.3;
+    e.mesh.rotation.y = u * Math.PI * 2;
+    const sc = u < 0.08 ? u / 0.08 : u > 0.92 ? (1 - u) / 0.08 : 1;
+    e.mesh.scale.setScalar(Math.max(0.01, sc));
+
+    // Smooth C1-continuous open-and-shut bell curve centered on card launch
+    const du = Math.min(Math.abs(u - 0.04), 1 - Math.abs(u - 0.04));
+    if (du < 0.14) {
+      drawerOpen = Math.max(drawerOpen, 0.5 * (1 + Math.cos((du / 0.14) * Math.PI)));
+    }
+    if (playing && !reduced && u < prev) {
+      cartBounce = 0.7;
+      cartCubes[cartCubes.length - 1].pulse = 1.0;
+    }
+  });
+  topDrawerGroup.position.z = drawerOpen * 0.66;
+
+  // 8 GiB Hot Cache emerald hit / coral eviction animations
+  cacheSlots.forEach(s => {
+    if (s.userData.pulse > 0) {
+      s.userData.pulse = Math.max(0, s.userData.pulse - dt * 2.3);
+      const p = s.userData.pulse;
+      const bump = Math.sin(p * Math.PI) * 0.22;
+      s.position.y = s.userData.baseY + bump;
+      s.scale.set(1 + bump * 0.28, 1 + bump * 0.48, 1 + bump * 0.28);
+      if (s.userData.kind === 'evict') {
+        if (p > 0.45) {
+          const k = Math.sin(((p - 0.45) / 0.55) * Math.PI);
+          s.material.color.copy(s.userData.baseColor).lerp(COL_EVICT_FLASH, 0.9 * k + 0.1);
+          s.material.emissive.copy(COL_EMIT_EVICT);
+          s.material.emissiveIntensity = 0.65 * k;
+        } else {
+          const k = p / 0.45;
+          s.material.color.copy(COL_HOT).lerp(COL_HIT_FLASH, k * 0.6);
+          s.material.emissive.copy(COL_EMIT_HIT);
+          s.material.emissiveIntensity = 0.45 * k;
+        }
+      } else {
+        const k = Math.sin(p * Math.PI);
+        s.material.color.copy(s.userData.baseColor).lerp(COL_HIT_FLASH, k * 0.85);
+        s.material.emissive.copy(COL_EMIT_HIT);
+        s.material.emissiveIntensity = 0.58 * k;
+      }
+    } else if (s.position.y !== s.userData.baseY || s.material.emissiveIntensity !== 0) {
+      s.position.y = s.userData.baseY;
+      s.scale.set(1, 1, 1);
+      s.material.color.copy(s.userData.baseColor);
+      s.material.emissive.copy(COL_ZERO);
+      s.material.emissiveIntensity = 0;
+    }
+  });
+
+  // Shuttle stacked mini expert cubes subtle pulse
+  cartCubes.forEach(c => {
+    if (c.pulse > 0) {
+      c.pulse = Math.max(0, c.pulse - dt * 3.4);
+      const b = Math.sin(c.pulse * Math.PI) * 0.1;
+      c.mesh.position.y = c.baseY + b;
+      c.mesh.scale.setScalar(1 + b * 0.8);
+    } else if (c.mesh.position.y !== c.baseY) {
+      c.mesh.position.y = c.baseY;
+      c.mesh.scale.setScalar(1);
+    }
+  });
+
+  puffs.forEach(p => {
+    if (p.life > 0) {
+      p.life -= dt * 2.2;
+      p.mesh.position.addScaledVector(p.vel, dt);
+      p.vel.y -= 3.2 * dt;
+      p.mesh.scale.setScalar(Math.max(0.01, p.life));
+      if (p.life <= 0) p.mesh.visible = false;
+    }
+  });
+
+  if (camTransition) {
+    camera.position.lerp(desiredPos, 0.08);
+    controls.target.lerp(desiredTgt, 0.08);
+    curZoomFactor += (desiredZoomFactor - curZoomFactor) * 0.09;
+    camera.zoom = baseZoom * curZoomFactor;
+    camera.updateProjectionMatrix();
+    if (
+      camera.position.distanceTo(desiredPos) < 0.025 &&
+      controls.target.distanceTo(desiredTgt) < 0.025 &&
+      Math.abs(curZoomFactor - desiredZoomFactor) < 0.002
+    ) {
+      camera.position.copy(desiredPos);
+      controls.target.copy(desiredTgt);
+      curZoomFactor = desiredZoomFactor;
+      camera.zoom = baseZoom * curZoomFactor;
+      camera.updateProjectionMatrix();
+      camTransition = false;
+    }
+  }
+
+  controls.update();
+  renderer.render(scene, camera);
+  projectLabels();
+  requestAnimationFrame(animate);
+}
+requestAnimationFrame(animate);
+</script>
+</body>
+</html>

@@ -1,56 +1,491 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Per-token cost model</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Per-Token Cost Model Cockpit</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
 <style>
-* { box-sizing: border-box; margin: 0; padding: 0; }
-body { font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 11.5px; color: #1a1a1a; background: #fff; padding: 16px 2px; font-variant-numeric: tabular-nums; }
-.wrap { display: grid; grid-template-columns: 240px 1fr; gap: 24px; align-items: start; }
-label { display: block; color: #8a8a8a; }
-input[type=range] { width: 100%; margin: 6px 0 14px; accent-color: #1a1a1a; }
-.chk { display: flex; gap: 8px; margin: 0 0 8px; color: #1a1a1a; cursor: pointer; }
-.chk input { accent-color: #c0392b; }
-.big { font-size: 30px; font-weight: 600; margin-top: 10px; }
-.unit { color: #8a8a8a; }
-svg { width: 100%; height: 250px; display: block; }
-@media (max-width: 600px) { .wrap { grid-template-columns: 1fr; } svg { height: 220px; } }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    min-height: 100%;
+    background: #fbf7ef;
+    color: #18181b;
+    font-family: "Space Grotesk", system-ui, sans-serif;
+    font-variant-numeric: tabular-nums;
+  }
+  .cockpit {
+    padding: 10px 14px 14px;
+    background: radial-gradient(#d8d0c2 1px, transparent 1px);
+    background-size: 20px 20px;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+  .presets {
+    display: flex; align-items: center; gap: 7px; flex-wrap: wrap;
+  }
+  .preset-lbl {
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 10.5px; font-weight: 600; color: #52525b;
+    text-transform: uppercase; letter-spacing: 0.04em;
+    margin-right: 2px;
+  }
+  .chip {
+    appearance: none;
+    border: 2px solid #18181b;
+    background: #fffdf8; color: #18181b;
+    font-family: "Space Grotesk", sans-serif;
+    font-size: 11px; font-weight: 700;
+    padding: 3.5px 10px; border-radius: 999px;
+    box-shadow: 2.5px 2.5px 0 #18181b;
+    cursor: pointer;
+    transition: transform 0.14s cubic-bezier(.34,1.56,.64,1), box-shadow 0.14s ease, background 0.14s ease;
+  }
+  .chip:hover { transform: translate(-1px, -1px); box-shadow: 3.5px 3.5px 0 #18181b; }
+  .chip:active { transform: translate(2px, 2px); box-shadow: 0.5px 0.5px 0 #18181b; }
+  .chip.active { background: #2563eb; color: #fff; }
+  .chip[data-p="cached"].active { background: #10b981; color: #fff; }
+  .chip[data-p="baseline"].active { background: #ef4444; color: #fff; }
+  .chip[data-p="zerowait"].active { background: #f59e0b; color: #18181b; }
+  .chip[data-p="fixes"].active { background: #8b5cf6; color: #fff; }
+
+  .grid {
+    display: grid;
+    grid-template-columns: 300px 1fr;
+    gap: 12px;
+    align-items: stretch;
+  }
+  .panel {
+    background: #fffdf8;
+    border: 2.5px solid #18181b;
+    border-radius: 12px;
+    box-shadow: 4px 4px 0 #18181b;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  /* Speedometer dial */
+  .dial-box {
+    display: flex; flex-direction: column; align-items: center;
+    background: #fbf7ef;
+    border: 2px solid #18181b;
+    border-radius: 10px;
+    padding: 8px 10px 8px;
+  }
+  .dial-svg { width: 204px; height: 124px; display: block; overflow: visible; }
+  .needle-wrap {
+    transform-origin: 110px 102px;
+    transition: transform 0.42s cubic-bezier(.34,1.56,.64,1);
+  }
+  .readout {
+    display: flex; align-items: baseline; justify-content: center; gap: 7px;
+    margin-top: -2px;
+  }
+  .readout .big {
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 26px; font-weight: 600; line-height: 1;
+    color: #18181b;
+  }
+  .readout .unit {
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 11px; font-weight: 600; color: #52525b;
+  }
+
+  /* Slider + Comic Toggles */
+  .ctrl-row { display: flex; justify-content: space-between; align-items: baseline; font-size: 11.5px; font-weight: 700; margin-bottom: 4px; }
+  .ctrl-val {
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 12px; font-weight: 600;
+    background: #dbeafe; color: #1d4ed8;
+    border: 1.5px solid #18181b; border-radius: 6px;
+    padding: 1px 7px;
+  }
+  input[type=range] {
+    width: 100%; height: 9px;
+    appearance: none; -webkit-appearance: none;
+    background: #e7e2d6;
+    border: 2px solid #18181b; border-radius: 999px;
+    outline: none; cursor: pointer;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none;
+    width: 20px; height: 20px; border-radius: 50%;
+    background: #f59e0b; border: 2.5px solid #18181b;
+    box-shadow: 2px 2px 0 #18181b;
+    cursor: grab;
+  }
+  input[type=range]::-moz-range-thumb {
+    width: 20px; height: 20px; border-radius: 50%;
+    background: #f59e0b; border: 2.5px solid #18181b;
+    box-shadow: 2px 2px 0 #18181b;
+    cursor: grab;
+  }
+  .toggles { display: flex; flex-direction: column; gap: 6px; margin-top: auto; }
+  .tog {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 6px 9px;
+    border: 2px solid #18181b; border-radius: 8px;
+    background: #fffdf8;
+    font-size: 11.5px; font-weight: 700;
+    cursor: pointer;
+    box-shadow: 2px 2px 0 #18181b;
+    transition: transform 0.12s cubic-bezier(.34,1.56,.64,1), background 0.15s ease;
+  }
+  .tog:hover { transform: translate(-1px, -1px); }
+  .tog input { width: 16px; height: 16px; accent-color: #10b981; cursor: pointer; flex-shrink: 0; }
+  .tog.on-wait, .tog.on-evict { background: #d1fae5; }
+  .tog small { font-family: "IBM Plex Mono", monospace; font-size: 9.8px; color: #52525b; font-weight: 500; }
+
+  /* Horizontal ms breakdown bar */
+  .bar-section { display: flex; flex-direction: column; gap: 5px; }
+  .bar-head {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 11.5px; font-weight: 700;
+  }
+  .bar-head span { font-family: "IBM Plex Mono", monospace; font-size: 10.5px; color: #52525b; }
+  .stack-bar {
+    height: 24px; width: 100%;
+    display: flex; overflow: hidden;
+    border: 2px solid #18181b; border-radius: 8px;
+    background: #f4eee2;
+    box-shadow: 2.5px 2.5px 0 #18181b;
+  }
+  .seg {
+    height: 100%;
+    display: flex; align-items: center; justify-content: center;
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 10px; font-weight: 600; color: #fff;
+    overflow: hidden; white-space: nowrap;
+    transition: width 0.25s cubic-bezier(.34,1.3,.64,1);
+    border-right: 1.5px solid #18181b;
+  }
+  .seg.no-border { border-right: 0; }
+  .seg-c { background: #2563eb; }
+  .seg-w { background: #ef4444; }
+  .seg-e { background: #ec4899; }
+  .seg-r { background: #8b5cf6; }
+
+  .legend {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px 8px;
+    font-family: "IBM Plex Mono", monospace; font-size: 9.8px;
+  }
+  .leg-item { display: flex; align-items: center; gap: 5px; color: #27272a; }
+  .leg-sw { width: 9px; height: 9px; border-radius: 3px; border: 1.5px solid #18181b; flex-shrink: 0; }
+
+  /* Right Chart Panel */
+  .chart-panel { justify-content: space-between; }
+  .chart-title {
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    font-size: 12px; font-weight: 700; margin-bottom: 2px;
+  }
+  .chart-title small { font-family: "IBM Plex Mono", monospace; font-size: 9.8px; color: #52525b; font-weight: 500; }
+  .chart-svg { width: 100%; height: 220px; display: block; }
+  .note-strip {
+    background: #fef3c7;
+    border: 2px solid #18181b; border-radius: 8px;
+    padding: 6px 10px;
+    font-size: 11px; line-height: 1.35; font-weight: 500;
+    color: #18181b;
+  }
+  .note-strip b { font-weight: 700; }
+
+  @media (max-width: 720px) {
+    .grid { grid-template-columns: 1fr; }
+    .chart-svg { height: 210px; }
+  }
 </style>
 </head>
 <body>
-<div class="wrap">
-  <div>
-    <label for="n">experts read per token: <span id="nv"></span></label>
-    <input id="n" type="range" min="0" max="480" value="262">
-    <label class="chk"><input type="checkbox" id="w"> no waiting on reads</label>
-    <label class="chk"><input type="checkbox" id="e"> O(1) eviction</label>
-    <div class="big" id="tps"></div>
-    <div class="unit">tokens/s, <span id="ms"></span> ms per token</div>
+<div class="cockpit">
+  <div class="presets">
+    <span class="preset-lbl">Presets:</span>
+    <button class="chip" data-p="cached">All Cached (0)</button>
+    <button class="chip active" data-p="baseline">Baseline (262)</button>
+    <button class="chip" data-p="zerowait">Zero Wait Model (262)</button>
+    <button class="chip" data-p="fixes">Fix Wait + O(1) (262)</button>
   </div>
-  <svg id="c" viewBox="0 0 480 250" preserveAspectRatio="none"></svg>
+
+  <div class="grid">
+    <!-- LEFT INSTRUMENT CLUSTER -->
+    <div class="panel">
+      <div class="dial-box">
+        <svg class="dial-svg" viewBox="0 -14 220 134" aria-label="Throughput speedometer">
+          <!-- Colored speed arc segments: Red (0-3), Amber (3-8), Mint (8-16) -->
+          <path d="M 24 102 A 86 86 0 0 1 62 31" fill="none" stroke="#ef4444" stroke-width="16" stroke-linecap="butt"/>
+          <path d="M 62 31 A 86 86 0 0 1 110 16" fill="none" stroke="#f59e0b" stroke-width="16" stroke-linecap="butt"/>
+          <path d="M 110 16 A 86 86 0 0 1 196 102" fill="none" stroke="#10b981" stroke-width="16" stroke-linecap="butt"/>
+          <!-- Outer and inner comic ink rims -->
+          <path d="M 16 102 A 94 94 0 0 1 204 102" fill="none" stroke="#18181b" stroke-width="2.5"/>
+          <path d="M 32 102 A 78 78 0 0 1 188 102" fill="none" stroke="#18181b" stroke-width="2"/>
+          <!-- Scale tick labels cleanly outside the arc -->
+          <text x="16" y="116" text-anchor="middle" font-family="IBM Plex Mono" font-size="9.5" font-weight="600" fill="#52525b">0</text>
+          <text x="110" y="-2" text-anchor="middle" font-family="IBM Plex Mono" font-size="9.5" font-weight="600" fill="#52525b">8</text>
+          <text x="204" y="116" text-anchor="middle" font-family="IBM Plex Mono" font-size="9.5" font-weight="600" fill="#52525b">16</text>
+          <!-- Springy Needle -->
+          <g class="needle-wrap" id="needle">
+            <polygon points="106,102 114,102 110,25" fill="#18181b"/>
+            <circle cx="110" cy="102" r="9" fill="#f59e0b" stroke="#18181b" stroke-width="2.5"/>
+            <circle cx="110" cy="102" r="3" fill="#18181b"/>
+          </g>
+        </svg>
+        <div class="readout">
+          <span class="big" id="tps">1.37</span>
+          <span class="unit">tok/s (<span id="ms">730</span> ms)</span>
+        </div>
+      </div>
+
+      <div>
+        <div class="ctrl-row">
+          <label for="n">Experts read / token</label>
+          <span class="ctrl-val" id="nv">262</span>
+        </div>
+        <input id="n" type="range" min="0" max="480" value="262">
+      </div>
+
+      <div class="toggles">
+        <label class="tog" id="lbl-w">
+          <span>No waiting on reads<br><small id="sub-w">cuts 229 ms at 262 reads</small></span>
+          <input type="checkbox" id="w">
+        </label>
+        <label class="tog" id="lbl-e">
+          <span>O(1) cache eviction<br><small id="sub-e">cuts 165 ms at 262 reads</small></span>
+          <input type="checkbox" id="e">
+        </label>
+      </div>
+    </div>
+
+    <!-- RIGHT CURVE + STACKED BREAKDOWN -->
+    <div class="panel chart-panel">
+      <div class="bar-section">
+        <div class="bar-head">
+          <span>Per-Token Time Breakdown</span>
+          <span id="bar-sum">730 ms total</span>
+        </div>
+        <div class="stack-bar">
+          <div class="seg seg-c" id="seg-c">66</div>
+          <div class="seg seg-w" id="seg-w">229</div>
+          <div class="seg seg-e" id="seg-e">165</div>
+          <div class="seg seg-r" id="seg-r">270</div>
+        </div>
+        <div class="legend">
+          <div class="leg-item"><span class="leg-sw" style="background:#2563eb"></span><span id="lg-c">Compute: 66 ms</span></div>
+          <div class="leg-item"><span class="leg-sw" style="background:#ef4444"></span><span id="lg-w">Read wait: 229 ms</span></div>
+          <div class="leg-item"><span class="leg-sw" style="background:#ec4899"></span><span id="lg-e">Eviction: 165 ms</span></div>
+          <div class="leg-item"><span class="leg-sw" style="background:#8b5cf6"></span><span id="lg-r">Arrays + Mystery: 270 ms</span></div>
+        </div>
+      </div>
+
+      <div>
+        <div class="chart-title">
+          <span>Throughput Curve (tok/s vs SSD Expert Reads)</span>
+          <small>fitted to 128-tok baseline</small>
+        </div>
+        <svg class="chart-svg" id="c" viewBox="0 0 500 220"></svg>
+      </div>
+
+      <div class="note-strip" id="note">
+        <b>Baseline (262 reads):</b> Only 66 ms is GPU compute. The remaining 664 ms is read waits, O(N) eviction copies, and unaccounted runtime overhead.
+      </div>
+    </div>
+  </div>
 </div>
 <script>
-// fitted to one run: 262 expert reads, 730 ms/token; 66 ms with everything cached
-const FLOOR = 66, WAIT = 229 / 262, EVICT = 165 / 262, REST = 270 / 262;
+const FLOOR = 66.49, WAIT = 229 / 262, EVICT = 165 / 262, REST = 269.51 / 262;
 const $ = id => document.getElementById(id);
-const ms = n => FLOOR + n * (($('w').checked ? 0 : WAIT) + ($('e').checked ? 0 : EVICT) + REST);
-const W = 480, H = 250, L = 30, R = 8, T = 10, B = 24, MAX = 16;
-const X = n => L + n / 480 * (W - L - R), Y = v => T + (1 - Math.min(v, MAX) / MAX) * (H - T - B);
-const pts = [[0, 15.04, 'all cached'], [262, 1.37, 'baseline'], [266, 1.42, 'predictor']];
-function update() {
-  const n = +$('n').value, m = ms(n);
-  $('nv').textContent = n; $('tps').textContent = (1000 / m).toFixed(2); $('ms').textContent = Math.round(m);
-  let s = '';
-  for (let v = 0; v <= MAX; v += 4) s += `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="#eee"/><text x="${L - 5}" y="${Y(v) + 3}" font-size="9" text-anchor="end" fill="#8a8a8a">${v}</text>`;
-  for (let v = 0; v <= 480; v += 120) s += `<text x="${X(v)}" y="${H - 8}" font-size="9" text-anchor="middle" fill="#8a8a8a">${v}</text>`;
-  let d = ''; for (let k = 0; k <= 480; k += 2) d += (k ? 'L' : 'M') + X(k).toFixed(1) + ' ' + Y(1000 / ms(k)).toFixed(1);
-  s += `<path d="${d}" fill="none" stroke="#1a1a1a" stroke-width="1.5"/>`;
-  pts.forEach(([x, y, l], i) => { s += `<circle cx="${X(x)}" cy="${Y(y)}" r="3" fill="#c0392b"/><text x="${X(x) + 7}" y="${Y(y) + (i === 1 ? 14 : i === 2 ? -8 : 12)}" font-size="9" fill="#c0392b">${l} ${y}</text>`; });
-  s += `<line x1="${X(n)}" x2="${X(n)}" y1="${T}" y2="${H - B}" stroke="#1a1a1a" stroke-dasharray="2 3"/>`;
-  $('c').innerHTML = s;
+
+function breakdown(n, noWait, o1Evict) {
+  const c = FLOOR;
+  const w = noWait ? 0 : n * WAIT;
+  const e = o1Evict ? 0 : n * EVICT;
+  const r = n * REST;
+  return { c, w, e, r, total: c + w + e + r };
 }
-['n', 'w', 'e'].forEach(id => $(id).addEventListener('input', update));
+
+const W = 500, H = 220, L = 38, R = 16, T = 14, B = 30, MAX = 16;
+const X = n => L + (n / 480) * (W - L - R);
+const Y = v => T + (1 - Math.min(v, MAX) / MAX) * (H - T - B);
+
+function updateNote(n, noWait, o1Evict, tps, tot) {
+  let msg = '';
+  if (n === 0) {
+    msg = '<b>All Cached (0 reads):</b> Zero SSD reads means zero waits, zero eviction scans, and pure 66 ms compute (15.04 tok/s).';
+  } else if (!noWait && !o1Evict) {
+    msg = `<b>Baseline (${n} reads):</b> At ${Math.round(tot)} ms (${tps.toFixed(2)} tok/s), read wait, O(N) eviction, and mystery overhead dominate the 66 ms compute floor.`;
+  } else if (noWait && !o1Evict) {
+    msg = `<b>Zero Wait Model (${n} reads):</b> Removing read waits alone gives ${tps.toFixed(2)} tok/s (${Math.round(tot)} ms) in the model, contrasting with the real orange predictor 1.42 dot.`;
+  } else if (!noWait && o1Evict) {
+    msg = `<b>O(1) Eviction (${n} reads):</b> Removing the 3,106-entry dict copy saves ${Math.round(n * EVICT)} ms, leaving read wait and mystery overhead.`;
+  } else {
+    msg = `<b>Fix Wait + O(1) (${n} reads):</b> Even with zero read wait and O(1) eviction, the violet arrays and mystery bar still holds ${Math.round(n * REST)} ms (${tps.toFixed(2)} tok/s).`;
+  }
+  $('note').innerHTML = msg;
+}
+
+function update() {
+  const n = +$('n').value;
+  const noWait = $('w').checked;
+  const o1Evict = $('e').checked;
+  const b = breakdown(n, noWait, o1Evict);
+  const tps = 1000 / b.total;
+
+  $('nv').textContent = n;
+  $('tps').textContent = tps.toFixed(2);
+  $('ms').textContent = Math.round(b.total);
+  $('bar-sum').textContent = `${Math.round(b.total)} ms total`;
+
+  $('sub-w').textContent = `cuts ${Math.round(n * WAIT)} ms at ${n} reads`;
+  $('sub-e').textContent = `cuts ${Math.round(n * EVICT)} ms at ${n} reads`;
+
+  $('lbl-w').classList.toggle('on-wait', noWait);
+  $('lbl-e').classList.toggle('on-evict', o1Evict);
+
+  // Springy speedometer needle (-90 deg = 0 tok/s, +90 deg = 16 tok/s)
+  const clamped = Math.max(0, Math.min(MAX, tps));
+  const angle = -90 + (clamped / MAX) * 180;
+  $('needle').style.transform = `rotate(${angle.toFixed(1)}deg)`;
+
+  // Stacked breakdown bar widths with zero double borders on 0-width segments
+  const segSpecs = [
+    { id: 'seg-c', v: b.c, alwaysShow: true },
+    { id: 'seg-w', v: b.w, alwaysShow: false },
+    { id: 'seg-e', v: b.e, alwaysShow: false },
+    { id: 'seg-r', v: b.r, alwaysShow: false }
+  ];
+  const visibleIds = segSpecs.filter(s => s.v > 0.01).map(s => s.id);
+  const lastVisibleId = visibleIds[visibleIds.length - 1];
+
+  segSpecs.forEach(({ id, v, alwaysShow }) => {
+    const el = $(id);
+    const p = (v / b.total) * 100;
+    const isZero = v <= 0.01;
+    el.style.width = isZero ? '0%' : p.toFixed(2) + '%';
+    el.classList.toggle('no-border', isZero || id === lastVisibleId);
+    el.textContent = isZero ? '' : (alwaysShow || p >= 7.5 ? Math.round(v) : '');
+  });
+
+  $('lg-c').textContent = `Compute: ${Math.round(b.c)} ms`;
+  $('lg-w').textContent = `Read wait: ${Math.round(b.w)} ms`;
+  $('lg-e').textContent = `Eviction: ${Math.round(b.e)} ms`;
+  $('lg-r').textContent = `Arrays + Mystery: ${Math.round(b.r)} ms`;
+
+  // Render crisp cartoon SVG curve
+  let s = '';
+  s += `<rect x="${L}" y="${T}" width="${W - L - R}" height="${H - T - B}" rx="6" fill="#fbf7ef" stroke="#18181b" stroke-width="1.8"/>`;
+
+  for (let v = 0; v <= MAX; v += 4) {
+    const yy = Y(v).toFixed(1);
+    if (v > 0 && v < MAX) {
+      s += `<line x1="${L}" x2="${W - R}" y1="${yy}" y2="${yy}" stroke="#dfd8ca" stroke-width="1" stroke-dasharray="3 3"/>`;
+    }
+    s += `<text x="${L - 7}" y="${(+yy + 3.5).toFixed(1)}" font-family="IBM Plex Mono" font-size="9.5" font-weight="600" text-anchor="end" fill="#52525b">${v}</text>`;
+  }
+  for (let v = 0; v <= 480; v += 120) {
+    const xx = X(v).toFixed(1);
+    s += `<line x1="${xx}" x2="${xx}" y1="${H - B}" y2="${H - B + 4.5}" stroke="#18181b" stroke-width="1.5"/>`;
+    s += `<text x="${xx}" y="${H - 12}" font-family="IBM Plex Mono" font-size="9.5" font-weight="600" text-anchor="middle" fill="#52525b">${v}</text>`;
+  }
+  s += `<text x="${(L + W - R) / 2}" y="${H - 1}" font-family="IBM Plex Mono" font-size="9" font-weight="600" text-anchor="middle" fill="#71717a">experts read from SSD per token (0 to 480)</text>`;
+
+  // Reference baseline curve when toggles are on
+  if (noWait || o1Evict) {
+    let baseD = '';
+    for (let k = 0; k <= 480; k += 4) {
+      const bt = 1000 / breakdown(k, false, false).total;
+      baseD += (k ? 'L' : 'M') + X(k).toFixed(1) + ' ' + Y(bt).toFixed(1);
+    }
+    s += `<path d="${baseD}" fill="none" stroke="#a1a1aa" stroke-width="2" stroke-dasharray="5 4"/>`;
+  }
+
+  // Active shaded area + bold inked curve
+  let d = '';
+  for (let k = 0; k <= 480; k += 2) {
+    const vt = 1000 / breakdown(k, noWait, o1Evict).total;
+    d += (k ? 'L' : 'M') + X(k).toFixed(1) + ' ' + Y(vt).toFixed(1);
+  }
+  const areaD = d + ` L${X(480).toFixed(1)} ${Y(0).toFixed(1)} L${X(0).toFixed(1)} ${Y(0).toFixed(1)} Z`;
+  s += `<path d="${areaD}" fill="rgba(37, 99, 235, 0.12)"/>`;
+  s += `<path d="${d}" fill="none" stroke="#18181b" stroke-width="3.0" stroke-linejoin="round"/>`;
+
+  // Real benchmark points with zero-collision leader ticks and crisp halos
+  const pCachedX = X(0), pCachedY = Y(15.04);
+  s += `<circle cx="${pCachedX.toFixed(1)}" cy="${pCachedY.toFixed(1)}" r="5" fill="#10b981" stroke="#18181b" stroke-width="2"/>`;
+  s += `<text x="${(pCachedX + 9).toFixed(1)}" y="${(pCachedY + 3.5).toFixed(1)}" font-family="IBM Plex Mono" font-size="9.5" font-weight="600" text-anchor="start" fill="#18181b" paint-order="stroke" stroke="#fbf7ef" stroke-width="3.5">all cached 15.04</text>`;
+
+  const pBaseX = X(262), pBaseY = Y(1.37);
+  const pBaseLblX = pBaseX - 11, pBaseLblY = pBaseY - 17;
+  s += `<line x1="${(pBaseX - 3).toFixed(1)}" y1="${(pBaseY - 4).toFixed(1)}" x2="${(pBaseLblX + 2).toFixed(1)}" y2="${(pBaseLblY + 2).toFixed(1)}" stroke="#18181b" stroke-width="1.3" stroke-linecap="round"/>`;
+  s += `<circle cx="${pBaseX.toFixed(1)}" cy="${pBaseY.toFixed(1)}" r="5" fill="#ef4444" stroke="#18181b" stroke-width="2"/>`;
+  s += `<text x="${pBaseLblX.toFixed(1)}" y="${pBaseLblY.toFixed(1)}" font-family="IBM Plex Mono" font-size="9.5" font-weight="600" text-anchor="end" fill="#18181b" paint-order="stroke" stroke="#fbf7ef" stroke-width="3.5">baseline 1.37</text>`;
+
+  const pPredX = X(266), pPredY = Y(1.42);
+  const pPredLblX = pPredX + 14, pPredLblY = pPredY - 46;
+  s += `<line x1="${(pPredX + 1.5).toFixed(1)}" y1="${(pPredY - 5).toFixed(1)}" x2="${(pPredLblX - 2).toFixed(1)}" y2="${(pPredLblY + 2).toFixed(1)}" stroke="#18181b" stroke-width="1.3" stroke-linecap="round"/>`;
+  s += `<circle cx="${pPredX.toFixed(1)}" cy="${pPredY.toFixed(1)}" r="5" fill="#f59e0b" stroke="#18181b" stroke-width="2"/>`;
+  s += `<text x="${pPredLblX.toFixed(1)}" y="${pPredLblY.toFixed(1)}" font-family="IBM Plex Mono" font-size="9.5" font-weight="600" text-anchor="start" fill="#18181b" paint-order="stroke" stroke="#fbf7ef" stroke-width="3.5">predictor 1.42</text>`;
+
+  // Live sliding marker
+  const mx = X(n), my = Y(tps);
+  s += `<line x1="${mx.toFixed(1)}" x2="${mx.toFixed(1)}" y1="${T}" y2="${H - B}" stroke="#2563eb" stroke-width="2" stroke-dasharray="4 3"/>`;
+  s += `<circle cx="${mx.toFixed(1)}" cy="${my.toFixed(1)}" r="6.8" fill="#2563eb" stroke="#18181b" stroke-width="2.3"/>`;
+  s += `<circle cx="${mx.toFixed(1)}" cy="${my.toFixed(1)}" r="2.4" fill="#ffffff"/>`;
+
+  // Live floating value pill positioned cleanly clear of all 3 benchmark labels
+  const pillW = 68, pillH = 20;
+  let tx, ty;
+  if (n < 70) {
+    tx = mx + 12;
+    ty = Math.min(H - B - pillH - 4, my + 12);
+  } else if (n > 345) {
+    tx = mx - pillW - 11;
+    ty = Math.max(T + 4, Math.min(H - B - pillH - 4, my - pillH / 2));
+  } else {
+    tx = mx + 14;
+    ty = Math.max(T + 4, Math.min(H - B - pillH - 4, my - pillH / 2));
+  }
+  s += `<rect x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" width="${pillW}" height="${pillH}" rx="5" fill="#2563eb" stroke="#18181b" stroke-width="1.8"/>`;
+  s += `<text x="${(tx + pillW / 2).toFixed(1)}" y="${(ty + 13.5).toFixed(1)}" font-family="IBM Plex Mono" font-size="9.8" font-weight="600" text-anchor="middle" fill="#fff">${tps.toFixed(2)} t/s</text>`;
+
+  $('c').innerHTML = s;
+  updateNote(n, noWait, o1Evict, tps, b.total);
+}
+
+const PRESETS = {
+  cached: { n: 0, w: false, e: false },
+  baseline: { n: 262, w: false, e: false },
+  zerowait: { n: 262, w: true, e: false },
+  fixes: { n: 262, w: true, e: true }
+};
+
+function syncPresetHighlight() {
+  const n = +$('n').value, w = $('w').checked, e = $('e').checked;
+  document.querySelectorAll('.chip').forEach(ch => {
+    const p = PRESETS[ch.dataset.p];
+    ch.classList.toggle('active', p.n === n && p.w === w && p.e === e);
+  });
+}
+
+document.querySelectorAll('.chip').forEach(ch => {
+  ch.addEventListener('click', () => {
+    const p = PRESETS[ch.dataset.p];
+    $('n').value = p.n;
+    $('w').checked = p.w;
+    $('e').checked = p.e;
+    syncPresetHighlight();
+    update();
+  });
+});
+
+['n', 'w', 'e'].forEach(id => $(id).addEventListener('input', () => {
+  syncPresetHighlight();
+  update();
+}));
+
 update();
 </script>
 </body>

@@ -131,7 +131,7 @@ function setPostCardImage(card, imageHash) {
 }
 
 async function displayPosts() {
-  document.body.classList.remove('resume-active', 'post12-active', 'post13-active');
+  document.body.classList.remove('resume-active', 'post12-active', 'post13-active', 'post13v2-active');
   const header = document.querySelector('.header');
   if (header) header.style.display = 'flex';
   document.title = "Dimitri's Blog";
@@ -197,11 +197,13 @@ function fixMediaPaths(rootEl) {
 }
 
 async function loadPost(filename) {
+  const isPost13 = filename === 'post13.md';
   document.body.classList.remove('resume-active');
   document.body.classList.toggle('post12-active', filename === 'post12.md');
-  document.body.classList.toggle('post13-active', filename === 'post13.md');
+  document.body.classList.toggle('post13-active', isPost13);
+  document.body.classList.toggle('post13v2-active', isPost13);
   const header = document.querySelector('.header');
-  if (header) header.style.display = (filename === 'post12.md' || filename === 'post13.md') ? 'none' : 'flex';
+  if (header) header.style.display = (filename === 'post12.md' || isPost13) ? 'none' : 'flex';
   const post = posts.find(p => p.filename === filename) || { title: filename, date: '', author: '' };
   if (post.demoUrl) {
     window.location.href = post.demoUrl;
@@ -226,9 +228,9 @@ async function loadPost(filename) {
   if (filename === 'post12.md') {
     markdownContent.classList.add('post12-content');
     markdownContent.closest('.post-page')?.classList.add('post12-page');
-  } else if (filename === 'post13.md') {
-    markdownContent.classList.add('post13-content');
-    markdownContent.closest('.post-page')?.classList.add('post13-page');
+  } else if (isPost13) {
+    markdownContent.classList.add('post13-content', 'post13v2-content');
+    markdownContent.closest('.post-page')?.classList.add('post13-page', 'post13v2-page');
   }
   markdownContent.innerHTML = content;
 
@@ -237,16 +239,112 @@ async function loadPost(filename) {
   mainContent.innerHTML = '';
   mainContent.appendChild(postPageTemplate);
 
-  await renderMath();
+  if (isPost13) initPost13V2(mainContent);
+  await renderMath(mainContent);
 }
 
-async function renderMath() {
-  if (window.MathJax) {
+function initPost13V2(root) {
+  if (!root) return;
+
+  root.querySelectorAll('.p13v2-copy-btn').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const codeEl = btn.closest('.p13v2-code-wrap')?.querySelector('pre code')
+        || btn.parentElement?.nextElementSibling?.querySelector('code');
+      const text = codeEl ? codeEl.textContent.trim() : '';
+      if (!text) return;
+      try {
+        await navigator.clipboard.writeText(text);
+      } catch {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        ta.remove();
+      }
+      btn.textContent = 'Copied';
+      btn.classList.add('copied');
+      clearTimeout(btn._copyTimer);
+      btn._copyTimer = setTimeout(() => {
+        btn.textContent = 'Copy';
+        btn.classList.remove('copied');
+      }, 1800);
+    });
+  });
+
+  const recallBlocks = root.querySelectorAll('.p13v2-recall');
+  if (recallBlocks.length === 0) return;
+
+  const prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (prefersReduced || typeof IntersectionObserver === 'undefined') {
+    recallBlocks.forEach((el) => el.classList.add('is-visible'));
+    return;
+  }
+
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('is-visible');
+        io.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.25 });
+
+  recallBlocks.forEach((el) => {
+    el.classList.add('p13v2-anim-ready');
+    io.observe(el);
+  });
+}
+
+let mathRetryPending = false;
+async function renderMath(root) {
+  const target = root || document.getElementById('main-content');
+  if (!target) return;
+
+  if (window.MathJax?.startup?.promise) {
     try {
-      await MathJax.typesetPromise();
+      await window.MathJax.startup.promise;
     } catch (e) {
-      console.error("MathJax rendering bomb:", e);
+      console.error('MathJax startup failed:', e);
+      return;
     }
+  }
+
+  if (typeof window.MathJax?.typesetPromise === 'function') {
+    try {
+      window.MathJax.typesetClear?.([target]);
+      await window.MathJax.typesetPromise([target]);
+    } catch (e) {
+      console.error('MathJax rendering failed:', e);
+    }
+    return;
+  }
+
+  if (!mathRetryPending) {
+    mathRetryPending = true;
+    let tries = 0;
+    const finish = () => {
+      if (!mathRetryPending) return;
+      mathRetryPending = false;
+      clearInterval(timer);
+      if (typeof window.MathJax?.typesetPromise === 'function' || window.MathJax?.startup?.promise) {
+        renderMath(document.getElementById('main-content'));
+      }
+    };
+    const mjScript = document.querySelector('script[src*="mathjax"]');
+    if (mjScript) mjScript.addEventListener('load', finish, { once: true });
+    const timer = setInterval(() => {
+      tries += 1;
+      if (typeof window.MathJax?.typesetPromise === 'function' || window.MathJax?.startup?.promise) {
+        finish();
+      } else if (tries >= 40) {
+        clearInterval(timer);
+        mathRetryPending = false;
+      }
+    }, 150);
   }
 }
 
@@ -342,6 +440,7 @@ loadTemplates().then(async () => {
 
 let easterEggLoaded = false;
 window.addEventListener('keydown', function(event) {
+  if (document.body.classList.contains('post13v2-active')) return;
   if (event.key === 'P' || event.key === 'p') {
     if (easterEggLoaded) return;
     easterEggLoaded = true;
@@ -376,6 +475,7 @@ fetch('json/emojis.json', { cache: 'no-store' })
     .catch((error) => console.error(error));
 
 document.addEventListener('mousemove', (e) => {
+    if (document.body.classList.contains('post13v2-active')) return;
     if (emojis.length === 0) return;
 
     const now = Date.now();
