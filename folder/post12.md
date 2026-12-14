@@ -4,12 +4,6 @@
 .markdown-content code { font-size: 0.9em; }
 .markdown-content.post12-content h2, .markdown-content .p12-lede { text-wrap: balance; }
 .p12-spec, .p12-cases, .p12-tree, .p12-mono, .p12-bytes { font-variant-numeric: tabular-nums; }
-.markdown-content .p12-by { display: inline-flex; margin: 0 0 18px; max-width: none; border: 1px solid #1a1a1a; font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 12px; }
-.p12-by span { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; }
-.p12-by span + span { border-left: 1px solid #1a1a1a; }
-.p12-by span::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #1d4ed8; }
-.p12-by span + span::before { background: #15803d; }
-.p12-by b { font-weight: 600; }
 .p12-live { position: relative; aspect-ratio: 900 / 566; margin: 12px 0 4px; border: 1px solid #d8d8d8; background: #fff; }
 .p12-3d-pipe { aspect-ratio: 960 / 600; }
 .p12-3d-frame { aspect-ratio: 960 / 560; }
@@ -46,8 +40,6 @@
   .p12-cases { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 </style>
-
-<p class="p12-by"><span>UI made by <b>Claude</b></span><span>repo made by <b>me</b></span></p>
 
 <p class="p12-lede">No Click, no Bluetooth, no dylib, no debugger. My Mac pretends to be a LAN shifting controller, and Zwift moves the real gear.</p>
 

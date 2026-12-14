@@ -34,7 +34,7 @@
 \pagestyle{empty}
 \setlength{\parindent}{0pt}
 \setlength{\parskip}{0pt}
-\linespread{1.09}
+\linespread{1.025}
 \raggedright
 \color{bodyink}
 \exhyphenpenalty=10000
@@ -47,7 +47,7 @@
 \newcommand{\pr}[2]{\mbox{\small\color{muted}(\href{#1}{#2})}}
 
 \newcommand{\cvsection}[1]{%
-  \par\addvspace{8pt}%
+  \par\addvspace{7pt}%
   \noindent{\fontsize{10}{11.5}\selectfont\bfseries\scshape\color{accent}\textls[50]{#1}}\par
   \nointerlineskip\vspace{2.2pt}%
   \noindent{\color{rulecol}\rule{\linewidth}{0.5pt}}\par
@@ -65,7 +65,7 @@
   label=\cvbullet,
   leftmargin=1.1em,
   labelsep=0.45em,
-  itemsep=2pt,
+  itemsep=1.5pt,
   topsep=2pt,
   parsep=0pt,
   partopsep=0pt,
@@ -90,11 +90,11 @@
 
 % EDUCATION
 \cvsection{Education}
-\entryhead{University of Wisconsin--Madison}{B.S.\ CS\sep GPA 3.55/4.00\sep 111+ transfer credits}{Jul.\ 2025--May 2027 (Expected)}
+\entryhead{University of Wisconsin--Madison}{B.S.\ in CS\sep GPA 3.55/4.00\sep 111+ transfer credits}{Expected May 2027}
 \vspace{2pt}
 {\small
-\textbf{Selected CS (A grades):} CS 577 Algorithms, 524 Optimization, 435 Cryptography, 252 Computer Engineering\par\vspace{1.2pt}
-\textbf{Fall 2026 (in progress):} CS 574 Data Management, 566 Computer Vision, 407 Mobile Systems\par\vspace{1.2pt}
+\textbf{Selected courses (all A):} Algorithms, Optimization, Cryptography, Computer Engineering\par\vspace{1.2pt}
+\textbf{Fall 2026 (in progress):} Data Management for Data Science, Computer Vision, Foundations of Mobile Systems\par\vspace{1.2pt}
 \textbf{Mathematics:} Probability, Linear Algebra, Discrete Math, Differential Equations, Multivariable Calculus, Statistics\par}
 
 % INDEPENDENT SYSTEMS RESEARCH
@@ -104,43 +104,45 @@
   \link{https://github.com/DimitriChrysafis/moe-prefetch}{moe-prefetch}%
 }{2026}
 \begin{cvlist}
-  \item Built a Python/MLX runtime for \textbf{104~GB quantized Qwen3.8-Flash-Next}, keeping shared weights resident and streaming 10 of 512 experts/layer from NVMe SSD via an 8~GiB cache and coalesced C POSIX pread.
-  \item Linear predictors (22 train): 67\% next-layer top-10 recall on 8 held-out. Pinning on 6 non-agent prompts (medians): prefetch hit rate 8\% to 55\%, SSD traffic down 33\%, decode \textbf{1.06 to 1.33~tokens/s}.
-  \item Learned top-8 prefetch, pinning, and parallel reads vs.\ heuristic prefetch (8 prompts, one run per configuration): median cumulative expert-read wait across prefill and decode fell \textbf{37.9 to 13.3~s}; median decode rose \textbf{1.33 to 1.37~tokens/s} (3 slowed; traffic rose on 7).
-  \item Cache microbenchmarks estimate 165~ms/token bookkeeping vs.\ 229~ms/token decode wait (live share unprofiled); a unit-tested C11/Accelerate prototype reached tiny-model parity within \BeginAccSupp{method=escape,ActualText=1e-7}$10^{-7}$\EndAccSupp{} (full-model open).
+  \item Built a Python/MLX runtime for \textbf{104~GB Qwen3.8-Flash-Next} (4-bit). Streamed 10 of 512 experts per layer from NVMe through an 8~GiB cache while keeping shared weights in memory.
+  \item Trained linear predictors on 22 prompts. On 8 held-out prompts, next-layer top-10 recall during decoding was \textbf{67\%}, versus 63\% for router reuse and 22\% for the frequency baseline.
+  \item On 6 non-agent prompts with fixed predictions and serial reads, pinning raised median prefetch hit rate from 8\% to 55\%, cut median SSD traffic by 33\% and raised median decode speed from 1.06 to \textbf{1.33 tokens/s}.
+  \item Compared learned prefetching, pinning and parallel reads with heuristic prefetching (8 prompts, one run per setting per prompt). Median total expert-read wait fell \textbf{65\%} (37.9 to 13.3~s). Median decode speed rose from 1.33 to 1.37 tokens/s, but 3 prompts slowed and 7 read more bytes. All 128 tokens matched per pair.
+  \item Found a linear eviction scan. A C11/Accelerate prototype matched tiny-model logits to \BeginAccSupp{method=escape,ActualText=1e-7}$10^{-7}$\EndAccSupp{}.
 \end{cvlist}
 
 % OPEN-SOURCE ML SYSTEMS
 \cvsection{Open-Source ML Systems}
-\entryhead{External Contributor}{90 merged PRs:\ \link{https://github.com/unslothai/unsloth}{unsloth} (74),\ \link{https://github.com/Neywa-Labs/mlx-audio}{mlx-audio} (8),\ \link{https://github.com/rohitg00/agentmemory}{agentmemory} (7),\ \link{https://github.com/unslothai/unsloth-zoo}{zoo} (1)}{Dec.\ 2026}
+\entryhead{External Contributor}{90 merged PRs:\ \link{https://github.com/unslothai/unsloth}{unsloth} (74),\ \link{https://github.com/Neywa-Labs/mlx-audio}{mlx-audio} (8),\ \link{https://github.com/rohitg00/agentmemory}{agentmemory} (7),\ \link{https://github.com/unslothai/unsloth-zoo}{zoo} (1)}{As of Dec.\ 2026}
 \begin{cvlist}
-  \item \textbf{Distributed \& checkpoints.} Plain-DDP rank-0 saves/exports preserving FSDP2 sub-mesh paths \pr{https://github.com/unslothai/unsloth/pull/18686}{\#18686}, norm weight grouping \pr{https://github.com/unslothai/unsloth/pull/20431}{\#20431}, and trained MTP heads saved alongside named LoRA adapters \pr{https://github.com/unslothai/unsloth/pull/22246}{\#22246}.
-  \item \textbf{Tokenization, MLX \& retrieval.} Cut tokenizer input 9--17M to 0.85--3.9M chars/turn on an 8.4M-char chat \pr{https://github.com/unslothai/unsloth/pull/21675}{\#21675}; preserved 0/false values \pr{https://github.com/unslothai/unsloth/pull/19294}{\#19294} and audio conv state \pr{https://github.com/Neywa-Labs/mlx-audio/pull/1245}{mlx-audio \#1245}; added MLX VLM video collation \pr{https://github.com/unslothai/unsloth-zoo/pull/2452}{zoo \#2452}; fixed BM25/vector index \& snapshot handling \mbox{\small\color{muted}(\href{https://github.com/rohitg00/agentmemory/pull/1601}{agentmemory \#1601}, \href{https://github.com/rohitg00/agentmemory/pull/1768}{\#1768})}.
+  \item \textbf{Training.} Prevented duplicate model uploads across workers \pr{https://github.com/unslothai/unsloth/pull/18686}{\#18686}, corrected learning rates for normalization weights \pr{https://github.com/unslothai/unsloth/pull/20431}{\#20431} and saved trained prediction heads with LoRA adapters \pr{https://github.com/unslothai/unsloth/pull/22246}{\#22246}.
+  \item \textbf{Unsloth Studio.} Skipped discarded history, cutting tokenizer input from 9--17M to 0.85--3.9M chars/turn on an 8.4M-char chat with unchanged messages \pr{https://github.com/unslothai/unsloth/pull/21675}{\#21675}. Preserved zero and false dataset values \pr{https://github.com/unslothai/unsloth/pull/19294}{\#19294}.
+  \item \textbf{MLX and retrieval.} Preserved convolution state across audio chunks \pr{https://github.com/Neywa-Labs/mlx-audio/pull/1245}{mlx-audio \#1245}, added video batching \pr{https://github.com/unslothai/unsloth-zoo/pull/2452}{zoo \#2452} and removed evicted entries from search indexes \pr{https://github.com/rohitg00/agentmemory/pull/1601}{agentmemory \#1601}.
 \end{cvlist}
 
 % SYSTEMS PROJECTS
 \cvsection{Systems Projects}
-\entryhead{spackle: Sandboxed Rust Coding Agent \& Evaluation Harness}{\link{https://github.com/DimitriChrysafis/spackle}{spackle}}{2026}
+\entryhead{Rust Coding Agent \& Evaluation Harness}{\link{https://github.com/DimitriChrysafis/spackle}{spackle}}{2026}
 \vspace{1.2pt}
-Built a 6-crate Rust agent (workspace bounds, read-before-edit, shell approval) and fresh-fixture harness for 21 seeded-bug repos (3 trials/task): GPT-4o mini passed \textbf{12/63} checked (11 flagged) vs.\ 25/63 separate unchecked.\par
+File tools enforce workspace limits and read-before-edit checks. Interactive shell commands require approval. On 21 repositories with seeded bugs, GPT-4o mini passed \textbf{12/63} trials with test edits disallowed (11 flagged), versus 25/63 in an earlier unchecked batch.\par
 \vspace{3.8pt}
 \entryhead{GPU-Resident 3D WebGPU MLS-MPM Fluid Solver}{\link{https://github.com/DimitriChrysafis/3d-Volumetric-Fluid-Simulator}{3d-Volumetric-Fluid-Simulator}}{2025--2026}
 \vspace{1.2pt}
-Implemented a six-stage 3D MLS-MPM solver in JavaScript and WGSL with 32-bit fixed-point atomics; reached \textbf{960,000 particles} in a 1,800-frame Deno/Metal stress test with GPU readback verification.\par
+Built a six-stage solver in JavaScript and WGSL with 32-bit fixed-point atomics. Reached \textbf{960,000 particles} in a 1,800-frame Deno/Metal stress test with GPU readback verification.\par
 
 % SELECTED COURSE PROJECTS
 \cvsection{Selected Course Projects}
 \begin{cvlist}
-  \item \textbf{Daily Retail Sales Forecasting} {\small\color{muted}(CS 574).} Ranked \textbf{1st of 113} (0.37118 private RMSLE) using ensembles validated on chronological splits including the prior August.
-  \item \textbf{Focus-Guided Depth} {\small\color{muted}(CS 566, with Vincent Zhou\sep \link{https://github.com/DimitriChrysafis/cs566-project}{code}\sep \link{https://dimitrichrysafis.github.io/cs566-project/}{report}).} On 4 held-out synthetic stacks, combined calibration with DFF fallback scored 0.206 AbsRel vs.\ 0.221 for smoothed DFF (DDFF qualitative only).
-  \item \textbf{Quantum Routing MILP} {\small\color{muted}(CS 524\sep \link{https://github.com/DimitriChrysafis/524-project-summer/tree/main/Final\%20Submission}{code/report}).} Co-formulated a binary Julia/JuMP/HiGHS MILP (24 optimal); at 4 SWAPs, modeled error cost rose 40.7\% under readout-heavy vs.\ heterogeneous synthetic calibration.
+  \item \textbf{Daily Retail Sales Forecasting} {\small\color{muted}(CS 574).} Ranked \textbf{1st of 113} (private RMSLE 0.37118). To forecast August sales, tested ensembles on the same month's sales a year earlier.
+  \item \textbf{Focus-Guided Depth} {\small\color{muted}(CS 566, with Vincent Zhou\sep \link{https://github.com/DimitriChrysafis/cs566-project}{code}\sep \link{https://dimitrichrysafis.github.io/cs566-project/}{report}).} On 4 held-out synthetic scenes, calibration with fallback cut mean absolute relative error from 0.221 (smoothed depth from focus) to \textbf{0.206}.
+  \item \textbf{Quantum Routing MILP} {\small\color{muted}(CS 524\sep \link{https://github.com/DimitriChrysafis/524-project-summer/tree/main/Final\%20Submission}{code/report}).} Co-formulated a circuit routing and readout placement model in Julia with JuMP and HiGHS. Solved 24 instances to optimality.
 \end{cvlist}
 
 % HONORS & SKILLS
 \cvsection{Honors \& Technical Skills}
 {\small
-Dean's List, Irvine Valley College (Spring \& Fall 2024) and Saddleback College (Spring 2025)\par\vspace{1.2pt}
-Ironman Wisconsin Finisher, Madison, WI\hfill{\color{muted}\link{https://www.finisherpix.com/en/photos/10742/432}{FinisherPix}\sep Sep.\ 2026}\par\vspace{2.5pt}
+\textbf{Dean's List:} Irvine Valley College (Spring and Fall 2024), Saddleback College (Spring 2025)\par\vspace{1.2pt}
+\textbf{Athletics:} \link{https://www.finisherpix.com/en/photos/10742/432}{Ironman Wisconsin finisher}, Madison, WI (September 2026)\par\vspace{1.2pt}
 \textbf{Skills:} Python, C, Rust, Julia, JavaScript, WGSL\sep PyTorch, MLX, llama.cpp\sep WebGPU, Accelerate, POSIX I/O, JuMP/HiGHS\par}
 
 \end{document}
