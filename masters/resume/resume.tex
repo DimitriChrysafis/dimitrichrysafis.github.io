@@ -1,148 +1,104 @@
 \RequirePackage{fix-cm}
-\documentclass[10pt,letterpaper]{article}
-
+\documentclass[letterpaper]{article}
+\usepackage[hmargin=0.58in,vmargin=0.54in]{geometry}
 \usepackage[T1]{fontenc}
-\usepackage[utf8]{inputenc}
+\usepackage{XCharter}
+\usepackage{lato}
+\usepackage{microtype}
+\DisableLigatures[f]{encoding=*}
 \input{glyphtounicode}
 \pdfgentounicode=1
-
-\usepackage{XCharter}
-\usepackage[fontsize=10.5pt]{fontsize}
-\usepackage[protrusion=true,expansion=true,tracking=true]{microtype}
-\usepackage[top=0.48in,bottom=0.46in,left=0.74in,right=0.74in]{geometry}
 \usepackage{xcolor}
-\usepackage{enumitem}
-\usepackage{accsupp}
-\usepackage{hyperref}
+\usepackage[bookmarks=false]{hyperref}
 
-\definecolor{accent}{HTML}{1B365D}
-\definecolor{linkcol}{HTML}{2A4A73}
-\definecolor{bodyink}{HTML}{1A1A1A}
-\definecolor{muted}{HTML}{55606E}
-\definecolor{rulecol}{HTML}{B8C2CE}
+\definecolor{ink}{HTML}{182330}
+\definecolor{navy}{HTML}{17365B}
+\definecolor{link}{HTML}{1B527A}
+\definecolor{meta}{HTML}{4A5E73}
+\definecolor{ruleblue}{HTML}{8EA4B8}
 
 \hypersetup{
-  colorlinks=true,
-  urlcolor=linkcol,
-  linkcolor=linkcol,
-  pdfborder={0 0 0},
-  pdftitle={Dimitri Chrysafis - Curriculum Vitae},
+  colorlinks,
+  urlcolor=link,
   pdfauthor={Dimitri Chrysafis},
-  pdfsubject={Graduate Computer Science Curriculum Vitae}
+  pdftitle={Dimitri Chrysafis | Software Engineering Resume}
 }
 
 \pagestyle{empty}
 \setlength{\parindent}{0pt}
 \setlength{\parskip}{0pt}
-\linespread{1.025}
 \raggedright
-\color{bodyink}
+\frenchspacing
+\hyphenpenalty=10000
 \exhyphenpenalty=10000
-\hyphenpenalty=4000
-\hyphenation{PyTorch WebGPU Unsloth}
 
-\newcommand{\sep}{\,{\color{muted}$\cdot$}\,}
-\newcommand{\cvbullet}{\raisebox{0.12ex}{\textcolor{muted}{\scriptsize$\bullet$}}}
-\newcommand{\link}[2]{\mbox{\href{#1}{#2}}}
-\newcommand{\pr}[2]{\mbox{\small\color{muted}(\href{#1}{#2})}}
-
-\newcommand{\cvsection}[1]{%
-  \par\addvspace{7pt}%
-  \noindent{\fontsize{10}{11.5}\selectfont\bfseries\scshape\color{accent}\textls[50]{#1}}\par
-  \nointerlineskip\vspace{2.2pt}%
-  \noindent{\color{rulecol}\rule{\linewidth}{0.5pt}}\par
-  \nobreak\vspace{3.4pt}%
-}
-
-\newcommand{\entryhead}[3]{%
-  \noindent\textbf{#1}%
-  \if\relax\detokenize{#2}\relax\else\sep{\small\color{muted}#2}\fi%
-  \hfill{\small\color{muted}#3}\par
-}
-
-\newlist{cvlist}{itemize}{1}
-\setlist[cvlist]{
-  label=\cvbullet,
-  leftmargin=1.1em,
-  labelsep=0.45em,
-  itemsep=1.5pt,
-  topsep=2pt,
-  parsep=0pt,
-  partopsep=0pt,
-  before=\raggedright
-}
+\newcommand{\sep}{\hspace{.55em}\textcolor{ruleblue}{\textbar}\hspace{.55em}}
+\newcommand{\detail}[1]{{\lato\fontsize{9.6}{12}\selectfont\color{meta}#1}}
+\newcommand{\heading}[1]{%
+  \par\vskip10pt
+  {\lato\bfseries\fontsize{10.8}{12.5}\selectfont\color{navy}\textls[45]{\MakeUppercase{#1}}\par}%
+  \vskip2.5pt{\color{ruleblue}\hrule height 0.5pt}\vskip4.6pt
+  \noindent\strut\ignorespaces}
+\newcommand{\dated}[2]{#1\hfill\detail{#2}\par}
+\newcommand{\entry}[2]{\par\vskip5.6pt\dated{#1}{#2}}
+\newcommand{\point}[1]{%
+  \par\vskip2.3pt
+  \begingroup
+  \leftskip=11pt
+  \noindent\llap{\textcolor{navy}{\textbullet}\hspace{5pt}}#1\par
+  \endgroup}
+\newcommand{\ghprs}[2]{\href{https://github.com/#1/pulls?q=is\%3Apr+is\%3Amerged+author\%3ADimitriChrysafis}{#2}}
+\newcommand{\pr}[2]{\href{https://github.com/#1/pull/#2}{\textcolor{meta}{\##2}}}
+\newcommand{\refs}[1]{\unskip\nobreak\hspace{.35em}\mbox{\lato\fontsize{9.0}{11}\selectfont\textcolor{meta}{[#1]}}}
 
 \begin{document}
+\color{ink}\fontsize{10.45}{13.0}\selectfont
 
-% MASTHEAD
-\begin{center}
-  {\fontsize{20.5}{22.5}\selectfont\bfseries\color{bodyink}Dimitri Chrysafis}\par
-  \vspace{2pt}
-  {\small\color{muted}%
-    Madison, WI\enspace$\cdot$\enspace%
-    \link{mailto:dimitri.chrysafis@gmail.com}{dimitri.chrysafis@gmail.com}\enspace$\cdot$\enspace%
-    \link{https://github.com/DimitriChrysafis}{github.com/DimitriChrysafis}\enspace$\cdot$\enspace%
-    \link{https://dimitrichrysafis.github.io/}{dimitrichrysafis.github.io}%
-  }\par
-  \vspace{2pt}
-  {\small\itshape\color{bodyink!80}Machine Learning Systems, Memory Hierarchies, Efficient LLM Inference}\par
-\end{center}
+{\centering
+  {\fontsize{24}{27}\selectfont\bfseries Dimitri Chrysafis\par}
+  \vskip3.5pt
+  \fontsize{10}{12.8}\selectfont
+  Saratoga, CA / Madison, WI\sep U.S. Citizen\sep\href{mailto:dimitri.chrysafis@gmail.com}{dimitri.chrysafis@gmail.com}\sep\href{tel:+16503059037}{650-305-9037}\par
+  \href{https://github.com/DimitriChrysafis}{github.com/DimitriChrysafis}\sep\href{https://www.linkedin.com/in/dimitri-c-b720a4368/}{linkedin.com/in/dimitri-c-b720a4368}\sep\href{https://dimitrichrysafis.github.io/}{dimitrichrysafis.github.io}\par}
 
-% EDUCATION
-\cvsection{Education}
-\entryhead{University of Wisconsin--Madison}{B.S.\ in CS\sep 111+ transfer credits}{Expected May 2027}
-\vspace{2pt}
-{\small
-\textbf{Selected courses (all A):} Algorithms, Optimization, Cryptography, Computer Engineering\par\vspace{1.2pt}
-\textbf{Fall 2026 (in progress):} Data Management for Data Science, Computer Vision, Foundations of Mobile Systems\par\vspace{1.2pt}
-\textbf{Mathematics:} Probability, Linear Algebra, Discrete Math, Differential Equations, Multivariable Calculus, Statistics\par}
+\heading{Education}
+\dated{\textbf{University of Wisconsin-Madison}\sep B.S. in Computer Science}{Expected May~2027}
+\vskip1.5pt
+Entered Aug~2025 with 111+~transfer credits\sep Completing B.S. in two years\par
+\vskip1.5pt
+\textbf{Coursework:} Algorithms, Optimization, Cryptography, Data Management, Computer Vision, Mobile Systems\par
 
-% INDEPENDENT SYSTEMS RESEARCH
-\cvsection{Independent Systems Research}
-\entryhead{SSD-Backed MoE Inference on a 36~GB M3 Max}{%
-  \link{https://github.com/DimitriChrysafis/qwen3.8-flash-next}{qwen3.8-flash-next},
-  \link{https://github.com/DimitriChrysafis/moe-prefetch}{moe-prefetch}%
-}{2026}
-\begin{cvlist}
-  \item Built a Python/MLX runtime for \textbf{104~GB Qwen3.8-Flash-Next} (4-bit). Streamed 10 of 512 experts per layer from NVMe through an 8~GiB cache while keeping shared weights in memory.
-  \item Trained linear predictors on 22 prompts. On 8 held-out prompts, next-layer top-10 recall during decoding was \textbf{67\%}, versus 63\% for router reuse and 22\% for the frequency baseline.
-  \item On 6 non-agent prompts with fixed predictions and serial reads, pinning raised median prefetch hit rate from 8\% to 55\%, cut median SSD traffic by 33\% and raised median decode speed from 1.06 to \textbf{1.33 tokens/s}.
-  \item Compared learned prefetching, pinning and parallel reads with heuristic prefetching (8 prompts, one run per setting per prompt). Median total expert-read wait fell \textbf{65\%} (37.9 to 13.3~s). Median decode speed rose from 1.33 to 1.37 tokens/s, but 3 prompts slowed and 7 read more bytes. All 128 tokens matched per pair.
-  \item Found a linear eviction scan. A C11/Accelerate prototype matched tiny-model logits to \BeginAccSupp{method=escape,ActualText=1e-7}$10^{-7}$\EndAccSupp{}.
-\end{cvlist}
+\heading{Open-Source Engineering}
+\dated{\textbf{Open-Source Contributor}\sep\textbf{102~merged PRs} across Unsloth, MLX Audio, and agentmemory}{Aug~2026--Present}
 
-% OPEN-SOURCE ML SYSTEMS
-\cvsection{Open-Source ML Systems}
-\entryhead{External Contributor}{90 merged PRs:\ \link{https://github.com/unslothai/unsloth}{unsloth} (74),\ \link{https://github.com/Neywa-Labs/mlx-audio}{mlx-audio} (8),\ \link{https://github.com/rohitg00/agentmemory}{agentmemory} (7),\ \link{https://github.com/unslothai/unsloth-zoo}{zoo} (1)}{As of Dec.\ 2026}
-\begin{cvlist}
-  \item \textbf{Training.} Prevented duplicate model uploads across workers \pr{https://github.com/unslothai/unsloth/pull/18686}{\#18686}, corrected learning rates for normalization weights \pr{https://github.com/unslothai/unsloth/pull/20431}{\#20431} and saved trained prediction heads with LoRA adapters \pr{https://github.com/unslothai/unsloth/pull/22246}{\#22246}.
-  \item \textbf{Unsloth Studio.} Skipped discarded history, cutting tokenizer input from 9--17M to 0.85--3.9M chars/turn on an 8.4M-char chat with unchanged messages \pr{https://github.com/unslothai/unsloth/pull/21675}{\#21675}. Preserved zero and false dataset values \pr{https://github.com/unslothai/unsloth/pull/19294}{\#19294}.
-  \item \textbf{MLX and retrieval.} Preserved convolution state across audio chunks \pr{https://github.com/Neywa-Labs/mlx-audio/pull/1245}{mlx-audio \#1245}, added video batching \pr{https://github.com/unslothai/unsloth-zoo/pull/2452}{zoo \#2452} and removed evicted entries from search indexes \pr{https://github.com/rohitg00/agentmemory/pull/1601}{agentmemory \#1601}.
-\end{cvlist}
+\entry{\textbf{Unsloth}\sep\ghprs{unslothai/unsloth}{unslothai/unsloth} \& \ghprs{unslothai/unsloth-zoo}{unsloth-zoo}}{79~merged PRs}
+\point{Cut chat tokenizer input from \textbf{9--17M to 0.85--3.9M} chars/turn on an 8.4M-character chat by scanning recent messages first, keeping retained output byte-identical.\refs{\pr{unslothai/unsloth}{21675}}}
+\point{Fixed optimizer parameter grouping across CPU, GPU, and distributed training so norm weights do not receive embedding learning rates, while preserving checkpoint resume.\refs{\pr{unslothai/unsloth}{20431}}}
+\point{Added Apple Silicon MLX video fine-tuning for vision-language models, implementing video collation, decoding fallbacks, and CI test coverage.\refs{\href{https://github.com/unslothai/unsloth-zoo/pull/2452}{\textcolor{meta}{zoo~\#2452}}, \pr{unslothai/unsloth}{17245}}}
 
-% SYSTEMS PROJECTS
-\cvsection{Systems Projects}
-\entryhead{Rust Coding Agent \& Evaluation Harness}{\link{https://github.com/DimitriChrysafis/spackle}{spackle}}{2026}
-\vspace{1.2pt}
-File tools enforce workspace limits and read-before-edit checks. Interactive shell commands require approval. On 21 repositories with seeded bugs, GPT-4o mini passed \textbf{12/63} trials with test edits disallowed (11 flagged), versus 25/63 in an earlier unchecked batch.\par
-\vspace{3.8pt}
-\entryhead{GPU-Resident 3D WebGPU MLS-MPM Fluid Solver}{\link{https://github.com/DimitriChrysafis/3d-Volumetric-Fluid-Simulator}{3d-Volumetric-Fluid-Simulator}}{2025--2026}
-\vspace{1.2pt}
-Built a six-stage solver in JavaScript and WGSL with 32-bit fixed-point atomics. Reached \textbf{960,000 particles} in a 1,800-frame Deno/Metal stress test with GPU readback verification.\par
+\entry{\textbf{MLX Audio}\sep\ghprs{Neywa-Labs/mlx-audio}{Neywa-Labs/mlx-audio}}{16~merged PRs}
+\point{Fixed four concurrency and memory bugs in the inference server: a worker crash, a canceled-request queue deadlock, a leak of evicted models in unified memory, and malformed WebSocket crashes.\refs{\pr{Neywa-Labs/mlx-audio}{1326}}}
+\point{Fixed broken top-\textit{p} nucleus sampling across 7 speech models by passing log-probabilities instead of raw logits, and added a static CI check to block regressions.\refs{\pr{Neywa-Labs/mlx-audio}{1149}, \pr{Neywa-Labs/mlx-audio}{1152}}}
 
-% SELECTED COURSE PROJECTS
-\cvsection{Selected Course Projects}
-\begin{cvlist}
-  \item \textbf{Daily Retail Sales Forecasting} {\small\color{muted}(CS 574).} Ranked \textbf{1st of 113} (private RMSLE 0.37118). To forecast August sales, tested ensembles on the same month's sales a year earlier.
-  \item \textbf{Focus-Guided Depth} {\small\color{muted}(CS 566, with Vincent Zhou\sep \link{https://github.com/DimitriChrysafis/cs566-project}{code}\sep \link{https://dimitrichrysafis.github.io/cs566-project/}{report}).} On 4 held-out synthetic scenes, calibration with fallback cut mean absolute relative error from 0.221 (smoothed depth from focus) to \textbf{0.206}.
-  \item \textbf{Quantum Routing MILP} {\small\color{muted}(CS 524\sep \link{https://github.com/DimitriChrysafis/524-project-summer/tree/main/Final\%20Submission}{code/report}).} Co-formulated a circuit routing and readout placement model in Julia with JuMP and HiGHS. Solved 24 instances to optimality.
-\end{cvlist}
+\entry{\textbf{agentmemory}\sep\ghprs{rohitg00/agentmemory}{rohitg00/agentmemory}\sep TypeScript}{7~merged PRs}
+\point{Kept hybrid BM25 and vector search indexes consistent across memory updates, evictions, and wipes, adding rollback on partial write failures and aborting corrupt snapshots.\refs{\pr{rohitg00/agentmemory}{1591}, \pr{rohitg00/agentmemory}{1601}, \pr{rohitg00/agentmemory}{1704}, \pr{rohitg00/agentmemory}{1768}}}
 
-% HONORS & SKILLS
-\cvsection{Honors \& Technical Skills}
-{\small
-\textbf{Dean's List:} Irvine Valley College (Spring and Fall 2024), Saddleback College (Spring 2025)\par\vspace{1.2pt}
-\textbf{Athletics:} \link{https://www.finisherpix.com/en/photos/10742/432}{Ironman Wisconsin finisher}, Madison, WI (September 2026)\par\vspace{1.2pt}
-\textbf{Skills:} Python, C, Rust, Julia, JavaScript, WGSL\sep PyTorch, MLX, llama.cpp\sep WebGPU, Accelerate, POSIX I/O, JuMP/HiGHS\par}
+\heading{Projects}
+\dated{\textbf{3D GPU Fluid Simulator}\sep\href{https://dimitrichrysafis.github.io/media/post10/index.html}{Live demo}}{2025--2026}
+\point{Built a GPU-resident Metal/C++20 MLS-MPM solver with a sparse 8\texttimes8\texttimes8 brick grid (saving 120~MiB over dense storage) and packed 44.4~B/particle state; simulates \textbf{16M~particles at 63--75~FPS} on an M3~Max.}
+\point{Ported the solver and renderer to \textbf{WebGPU/WGSL/JS} (36.4~B/particle), hitting \mbox{\textbf{16M~particles at 53--59.5~FPS}} in Chrome/Metal across 10 browser/GPU fallbacks and a 3,200-frame stress test.}
 
+\entry{\textbf{SSD-Backed Mixture-of-Experts LLM Inference}\sep\href{https://github.com/DimitriChrysafis/moe-prefetch}{GitHub}}{2026}
+\point{Ran the \textbf{104~GB 4-bit Qwen3.8-Flash-Next} model on a \textbf{36~GB M3~Max} in Python/MLX, streaming 10~of~512 experts per layer from NVMe SSD through an 8~GiB cache using parallel C POSIX reads.}
+\point{Trained per-layer PyTorch prefetch predictors (67\% top-10 recall vs.\ 63\% router reuse), lifting cache hits from 8\% to 55\% and cutting SSD traffic \textbf{33\%} in controlled runs.}
+\point{Cut median expert-read wait \textbf{65\%} (37.9~s to 13.3~s) while matching all 1,024 output tokens, then profiled why decode stayed near 1.37~tok/s, isolating an O(N) cache scan (\textbf{165~ms/tok}) and prefill read fragmentation.}
+
+\entry{\textbf{Spackle: Rust Coding Agent \& Evaluation Harness}\sep\href{https://github.com/DimitriChrysafis/spackle}{GitHub}}{2026}
+\point{Built a pure-Rust/Tokio CLI coding agent for llama.cpp and OpenAI-compatible APIs (4~crates, 231~tests) with workspace path guards, configurable shell approvals, and bounded parallel subagents.}
+\point{Wrote a bytewise anti-tamper grader across 21~seeded-bug repos that caught GPT-4o~mini altering or deleting protected tests in \textbf{11 of 63~trials}, restoring original tests and disqualifying tampered runs.}
+
+\heading{Honors \& Athletics}
+\dated{\textbf{1st of 113}, UW-Madison CS~574 Retail Sales Forecasting Kaggle competition}{Fall~2026}
+\vskip2pt
+\dated{\href{https://www.finisherpix.com/en/photos/10742/432}{\textbf{Ironman Wisconsin finisher}}, Madison, WI}{Sep~2026}
 \end{document}
