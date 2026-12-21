@@ -69,14 +69,14 @@ Entered Aug~2025 with 111+~transfer credits\sep Completing B.S. in two years\par
 \textbf{Coursework:} Algorithms, Optimization, Cryptography, Data Management, Computer Vision, Mobile Systems\par
 
 \heading{Open-Source Engineering}
-\dated{\textbf{Open-Source Contributor}\sep\textbf{102~merged PRs} across Unsloth, MLX Audio, and agentmemory}{Aug~2026--Present}
+\dated{\textbf{Open-Source Contributor}\sep\textbf{107~merged PRs} across Unsloth, MLX Audio, and agentmemory}{Aug~2026--Present}
 
 \entry{\textbf{Unsloth}\sep\ghprs{unslothai/unsloth}{unslothai/unsloth} \& \ghprs{unslothai/unsloth-zoo}{unsloth-zoo}}{79~merged PRs}
 \point{Cut chat tokenizer input from \textbf{9--17M to 0.85--3.9M} chars/turn on an 8.4M-character chat by scanning recent messages first, keeping retained output byte-identical.\refs{\pr{unslothai/unsloth}{21675}}}
 \point{Fixed optimizer parameter grouping across CPU, GPU, and distributed training so norm weights do not receive embedding learning rates, while preserving checkpoint resume.\refs{\pr{unslothai/unsloth}{20431}}}
 \point{Added Apple Silicon MLX video fine-tuning for vision-language models, implementing video collation, decoding fallbacks, and CI test coverage.\refs{\href{https://github.com/unslothai/unsloth-zoo/pull/2452}{\textcolor{meta}{zoo~\#2452}}, \pr{unslothai/unsloth}{17245}}}
 
-\entry{\textbf{MLX Audio}\sep\ghprs{Neywa-Labs/mlx-audio}{Neywa-Labs/mlx-audio}}{16~merged PRs}
+\entry{\textbf{MLX Audio}\sep\ghprs{Neywa-Labs/mlx-audio}{Neywa-Labs/mlx-audio}}{21~merged PRs}
 \point{Fixed four concurrency and memory bugs in the inference server: a worker crash, a canceled-request queue deadlock, a leak of evicted models in unified memory, and malformed WebSocket crashes.\refs{\pr{Neywa-Labs/mlx-audio}{1326}}}
 \point{Fixed broken top-\textit{p} nucleus sampling across 7 speech models by passing log-probabilities instead of raw logits, and added a static CI check to block regressions.\refs{\pr{Neywa-Labs/mlx-audio}{1149}, \pr{Neywa-Labs/mlx-audio}{1152}}}
 
