@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ZwiftShift, live drivetrain</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+
+<link rel="stylesheet" href="/assets/type/legacy.css">
 <style>
   :root { --ink: #1a1a1a; --mute: #8a8a88; --line: #e2e2df; --blue: #1d4ed8; --green: #15803d; --red: #b91c1c; }
   * { box-sizing: border-box; }
@@ -48,12 +48,25 @@
   .live { display: inline-flex; align-items: center; gap: 6px; }
   .live i { width: 7px; height: 7px; border-radius: 50%; background: var(--green); }
   .live.off i { background: #ccc; }
-  @media (max-width: 620px) { .card { transform: scale(.82); transform-origin: left top; } }
+  @media (max-width: 620px) {
+    #stage { inset: 108px 0 56px; }
+    .card { inset: 0 0 auto; width: auto; }
+    .card header, .row:has(.bits), .exit, .callouts, .bar > span { display: none; }
+    .row { padding: 5px 10px; }
+    .row:not(.top) { display: flex; gap: 8px; align-items: baseline; }
+    .row:not(.top) .k { white-space: nowrap; }
+    .bar { height: 56px; }
+    .bar button { flex: 1; min-height: 44px; white-space: nowrap; }
+  }
+  @media (max-width: 620px) and (max-height: 400px) {
+    .row:not(.top) { display: none; }
+    #stage { top: 60px; }
+  }
 </style>
 <script type="importmap">
 { "imports": {
-  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  "three": "/assets/vendor/three/three.module.min.js",
+  "three/addons/": "/assets/vendor/three/"
 } }
 </script>
 </head>
@@ -405,7 +418,7 @@ function resize() {
   const w = stage.clientWidth, h = stage.clientHeight, a = w / h, half = 3.15;
   renderer.setSize(w, h, false);
   camera.left = -half * a; camera.right = half * a; camera.top = half; camera.bottom = -half;
-  camera.zoom = a < 1.4 ? 0.7 : 1;
+  camera.zoom = Math.min(a * 0.55, a < 1.4 ? 0.7 : 1);
   camera.updateProjectionMatrix();
 }
 addEventListener('resize', resize); resize();
@@ -469,10 +482,11 @@ async function shift(dir) {
   busy = false;
 }
 
-let auto = true, idle, k = 0, touched = 0;
+let auto = !reduced, idle, k = 0, touched = 0;
 const script = ['up', 'up', 'up', 'down', 'down', 'down'];
 function manual() {
   auto = false; $('live').classList.add('off'); $('mode').textContent = 'manual · demo resumes in 8 s';
+  if (reduced) { $('mode').textContent = 'manual'; return; }
   clearTimeout(idle);
   idle = setTimeout(() => { auto = true; $('live').classList.remove('off'); $('mode').textContent = 'auto demo · ↑ ↓'; }, 8000);
 }
@@ -483,7 +497,8 @@ addEventListener('keydown', e => {
   if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') { e.preventDefault(); manual(); shift('down'); }
 });
 controls.addEventListener('start', () => { touched = performance.now(); });
-setInterval(() => { if (auto && !busy && !document.hidden) shift(script[k++ % script.length]); }, 2100);
+if (reduced) manual();
+else setInterval(() => { if (auto && !busy && !document.hidden) shift(script[k++ % script.length]); }, 2100);
 
 drawScreen(gear); setBits(-1); setPay(NEUTRAL, false); layout(gear);
 const v = new THREE.Vector3();

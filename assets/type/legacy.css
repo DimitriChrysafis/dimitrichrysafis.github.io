@@ -1,0 +1,24 @@
+@font-face {
+  font-family: "Space Grotesk";
+  font-display: swap;
+  font-weight: 300 700;
+  src: url("space-grotesk.woff2") format("woff2");
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  font-display: swap;
+  font-weight: 400;
+  src: url("plex-400.woff2") format("woff2");
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  font-display: swap;
+  font-weight: 500;
+  src: url("plex-500.woff2") format("woff2");
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  font-display: swap;
+  font-weight: 600;
+  src: url("plex-600.woff2") format("woff2");
+}

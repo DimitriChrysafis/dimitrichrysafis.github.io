@@ -1,5 +1,5 @@
 // easter egg (inactive)
-import * as THREE from 'https://cdnjs.cloudflare.com/ajax/libs/three.js/0.157.0/three.module.min.js';
+import * as THREE from '/assets/vendor/three/three.module.min.js';
 
 function cT(s = 256, cS = 32, c1 = 0xFF5733, c2 = 0x33FF57) {
     const c = document.createElement('canvas');
@@ -46,8 +46,10 @@ s.add(pL1);
 const aL = new THREE.AmbientLight(0x0000ff, 1);
 s.add(aL);
 
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+
 function a() {
-    requestAnimationFrame(a);
+    if (!reduced.matches) requestAnimationFrame(a);
 
     kn.rotation.x += 0.02;
     kn.rotation.y += 0.02;
@@ -61,6 +63,7 @@ window.addEventListener('resize', () => {
     r.setSize(w, h);
     cam.aspect = w / h;
     cam.updateProjectionMatrix();
+    r.render(s, cam);
 });
 
 a();

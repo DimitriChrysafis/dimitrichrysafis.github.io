@@ -390,6 +390,7 @@ async function handleRoute() {
 
   const raw = window.location.hash.startsWith('#') ? window.location.hash.slice(1) : window.location.hash;
   const hash = raw.replace(/^\//, '').trim();
+  if (hash === 'post/post13.md') return navigateToHome();
   let route;
   if (hash.startsWith('post/')) {
     route = routes.post(hash.slice(5));

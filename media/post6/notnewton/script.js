@@ -1,5 +1,6 @@
 const canvas = document.getElementById('canvas');
 const gl = canvas.getContext('webgl2', { antialias: true });
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 
 // i know this looks bad
 const settings = {
@@ -82,20 +83,21 @@ async function init() {
 
     const animate = () => {
         if (settings.isAnimating) {
-            settings.time += 0.016;
+            if (!reduced.matches) settings.time += 0.016;
             render();
             requestAnimationFrame(animate);
         }
     };
 
     const handleMouseMove = (e) => {
+        if (!e.isPrimary) return;
         const rect = canvas.getBoundingClientRect();
         settings.mouse.x = (e.clientX - rect.left) / rect.width * 2 - 1;
         settings.mouse.y = (e.clientY - rect.top) / rect.height * 2 - 1;
 
         if (settings.mouse.isDragging) {
-            const dx = (e.clientX - settings.mouse.lastPos.x) / canvas.width * settings.zoom * 2;
-            const dy = (e.clientY - settings.mouse.lastPos.y) / canvas.height * settings.zoom * 2;
+            const dx = (e.clientX - settings.mouse.lastPos.x) / rect.width * settings.zoom * 2;
+            const dy = (e.clientY - settings.mouse.lastPos.y) / rect.height * settings.zoom * 2;
             settings.targetPan.x -= dx * (canvas.width / canvas.height);
             settings.targetPan.y += dy;
             settings.mouse.lastPos.x = e.clientX;
@@ -104,6 +106,8 @@ async function init() {
     };
 
     const handleMouseDown = (e) => {
+        if (!e.isPrimary || e.button !== 0) return;
+        canvas.setPointerCapture(e.pointerId);
         settings.mouse.isDragging = true;
         settings.mouse.lastPos.x = e.clientX;
         settings.mouse.lastPos.y = e.clientY;
@@ -113,9 +117,9 @@ async function init() {
         settings.mouse.isDragging = false;
     };
 
-    canvas.addEventListener('mousedown', handleMouseDown);
-    canvas.addEventListener('mousemove', handleMouseMove);
-    canvas.addEventListener('mouseup', handleMouseUp);
+    canvas.addEventListener('pointerdown', handleMouseDown);
+    canvas.addEventListener('pointermove', handleMouseMove);
+    canvas.addEventListener('lostpointercapture', handleMouseUp);
 
     animate();
 }

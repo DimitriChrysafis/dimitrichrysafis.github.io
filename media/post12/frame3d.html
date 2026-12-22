@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ZwiftShift, the 29-byte frame exploded (3D)</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+
+<link rel="stylesheet" href="/assets/type/legacy.css">
 <style>
   html, body { margin: 0; height: 100%; background: #fbfbfa; color: #1a1a1a; font-family: "IBM Plex Mono", ui-monospace, monospace; overflow: hidden; }
   canvas { display: block; width: 100%; height: 100%; cursor: grab; }
@@ -21,17 +21,23 @@
   .mode { position: absolute; right: 14px; top: 12px; font-size: 10px; color: #a0a09e; }
   .toggle { position: absolute; right: 14px; bottom: 12px; font: inherit; font-size: 11px; font-weight: 500; color: #1a1a1a; background: #fff; border: 1px solid #1a1a1a; padding: 5px 10px; cursor: pointer; }
   .toggle:focus-visible { outline: 2px solid #1d4ed8; outline-offset: 2px; }
+  @media (max-width: 640px) {
+    .lbl i, .sum span { display: none; }
+    .lbl { transform: translate(6px, -50%); }
+    .toggle { min-height: 44px; }
+    .sum { bottom: 26px; }
+  }
 </style>
 <script type="importmap">
 { "imports": {
-  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  "three": "/assets/vendor/three/three.module.min.js",
+  "three/addons/": "/assets/vendor/three/"
 } }
 </script>
 </head>
 <body>
 <div class="mode">drag to orbit</div>
-<div class="sum" id="sum"><b>6 + 16 + 1 + 6 = 29 bytes</b> · outermost layer at the bottom</div>
+<div class="sum" id="sum"><b>6 + 16 + 1 + 6 = 29 bytes</b><span> · outermost layer at the bottom</span></div>
 <button class="toggle" id="tg">assemble</button>
 <script type="module">
 import * as THREE from 'three';
@@ -149,7 +155,7 @@ function resize() {
   const w = innerWidth, h = innerHeight, a = w / h, half = 4.8;
   renderer.setSize(w, h, false);
   camera.left = -half * a; camera.right = half * a; camera.top = half; camera.bottom = -half;
-  camera.zoom = a < 1.3 ? 0.62 : 1;
+  camera.zoom = Math.min(a * 0.78, a < 1.3 ? 0.62 : 1);
   camera.updateProjectionMatrix();
 }
 addEventListener('resize', resize); resize();
@@ -164,7 +170,7 @@ const v = new THREE.Vector3();
 
 function frame(now) {
   let target;
-  if (reduced) target = 1.05;
+  if (reduced) target = manual === 'closed' ? 0 : 1.05;
   else if (manual && now - mt < 9000) target = manual === 'closed' ? 0 : 1.05;
   else {
     manual = null; tg.textContent = 'assemble';
@@ -186,7 +192,7 @@ function frame(now) {
   renderer.render(scene, camera);
   plates.forEach(p => {
     v.set(p.L.w / 2 + 0.35, p.m.position.y, D / 2).project(camera);
-    p.lbl.style.left = ((v.x + 1) / 2 * innerWidth) + 'px';
+    p.lbl.style.left = Math.min((v.x + 1) / 2 * innerWidth, innerWidth - p.lbl.offsetWidth - 16) + 'px';
     p.lbl.style.top = ((1 - v.y) / 2 * innerHeight) + 'px';
     p.lbl.style.opacity = gap > 0.45 ? 1 : 0;
   });

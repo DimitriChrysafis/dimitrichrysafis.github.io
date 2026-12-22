@@ -4,14 +4,21 @@ const gl = canvas.getContext('webgl');
 let mouseX = 0;
 let mouseY = 0;
 let mousePressed = false;
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 
-canvas.addEventListener('mousemove', (e) => {
+function point(e) {
     mouseX = e.clientX;
     mouseY = canvas.height - e.clientY;
-});
+}
 
-canvas.addEventListener('mousedown', () => mousePressed = true);
-canvas.addEventListener('mouseup', () => mousePressed = false);
+canvas.addEventListener('pointerdown', e => {
+    if (!e.isPrimary || e.button !== 0) return;
+    canvas.setPointerCapture(e.pointerId);
+    point(e);
+    mousePressed = true;
+});
+canvas.addEventListener('pointermove', e => { if (e.isPrimary) point(e); });
+canvas.addEventListener('lostpointercapture', () => mousePressed = false);
 
 // Vertex shader bruh its so simple
 const vsSource = `
@@ -39,7 +46,7 @@ function loadShader(gl, type, source) {
 }
 
 async function loadFragmentShader() {
-    const response = await fetch('fragmentshader.glsl');
+    const response = await fetch('fragmentShader.glsl');
     return await response.text();
 }
 
@@ -92,7 +99,7 @@ async function initWebGL() {
         gl.uniform2f(programInfo.uniformLocations.resolution, canvas.width, canvas.height);
         gl.uniform2f(programInfo.uniformLocations.mouse, mouseX, mouseY);
         gl.uniform1i(programInfo.uniformLocations.mousePressed, mousePressed);
-        gl.uniform1f(programInfo.uniformLocations.time, time * 0.001);
+        gl.uniform1f(programInfo.uniformLocations.time, reduced.matches ? 0 : time * 0.001);
 
         gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 

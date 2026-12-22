@@ -39,12 +39,12 @@
   <div id="chatOverlay">Distance info will appear here</div>
   <button id="resetButton">CLICK HERE TO RESET ANIMATION</button>
   <script type="importmap">
-    {"imports": {"three": "https://unpkg.com/three@0.161.0/build/three.module.js", "three/addons/": "https://unpkg.com/three@0.161.0/examples/jsm/", "gsap": "https://unpkg.com/gsap@3.12.5/index.js"}}
+    {"imports": {"three": "/assets/vendor/three/three.module.min.js", "three/addons/": "/assets/vendor/three/", "gsap": "/assets/vendor/gsap/index.js"}}
   </script>
   <script type="module">
     import * as THREE from 'three';
     import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-    import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
+    import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
     import { gsap } from 'gsap';
 
     let scene, camera, renderer, controls, rgbeLoader;
@@ -66,7 +66,6 @@
       animDuration: 0.4,
       finalDisplayDelay: 1000,
       resetDelay: 1000,
-      hdriPath: 'https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/aerodynamics_workshop_1k.hdr',
       backgroundColor: 0x000000,
       anchorColor: 0x00aaff,
       obstacleColor: 0xffdd55,
@@ -138,18 +137,10 @@
       controls.maxDistance = 50;
       controls.target.set(params.boundaryX / 2, 0, 0);
 
-      rgbeLoader = new RGBELoader();
-      rgbeLoader.load(params.hdriPath, (texture) => {
-        texture.mapping = THREE.EquirectangularReflectionMapping;
-        scene.environment = texture;
-        scene.background = new THREE.Color(0x111115);
-        scene.backgroundBlurriness = 0.2;
-        console.log("HDRI Loaded");
-      }, undefined, (error) => {
-        console.error('Error loading HDRI:', error);
-        scene.background = new THREE.Color(0x111115);
-      });
-
+      const environment = new RoomEnvironment();
+      scene.environment = new THREE.PMREMGenerator(renderer).fromScene(environment).texture;
+      scene.background = new THREE.Color(0x111115);
+      environment.dispose();
       candidateSpheresGroup = new THREE.Group();
       scene.add(candidateSpheresGroup);
       createStaticScene();

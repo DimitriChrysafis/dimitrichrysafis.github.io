@@ -1,6 +1,5 @@
 body {
     margin: 0;
     background: black;
-
 }
-
+canvas { display: block; touch-action: none; }

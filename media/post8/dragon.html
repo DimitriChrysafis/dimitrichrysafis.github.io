@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Sfere Optimized with Color by Size</title>
+  <title>Sphere packing: dragon</title>
   <style>
     body { margin: 0; }
     #stats { position: absolute; top: 0; left: 0; z-index: 100; }
@@ -11,12 +11,13 @@
 </head>
 <body>
   <div id="stats"></div>
-  <script src="https://unpkg.com/three@0.128.0/build/three.min.js"></script>
-  <script src="https://unpkg.com/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/dat-gui/0.7.7/dat.gui.min.js"></script>
-  <script src="https://mrdoob.github.io/stats.js/build/stats.min.js"></script>
+  <script src="/assets/vendor/three-old/three.min.js"></script>
+  <script src="/assets/vendor/three-old/OrbitControls.js"></script>
+  <script src="/assets/vendor/dat.gui/dat.gui.min.js"></script>
+  <script src="/assets/vendor/stats.js/stats.min.js"></script>
   <script>
-    const dataUrl = "https://raw.githubusercontent.com/dimitrichrysafis/dimitrichrysafis.github.io/refs/heads/main/media/post8/DRAGON.json";
+    const dataUrl = "./DRAGON.json";
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x222222);
     const camera = new THREE.PerspectiveCamera(75, window.innerWidth/window.innerHeight, 0.1, 10000);
@@ -140,7 +141,7 @@
     const guiSettings = {
       percentage: 100,
       disperseStrength: 10,
-      autoAnimate: true,
+      autoAnimate: !reduced,
       cycleSpeed: 5
     };
 
@@ -217,10 +218,10 @@
       const scaledSize = new THREE.Vector3();
       scaledBox.getSize(scaledSize);
       const maxDimScaled = Math.max(scaledSize.x, scaledSize.y, scaledSize.z);
-      const cameraDistance = maxDimScaled * 0.5;
+      const cameraDistance = maxDimScaled * 0.6 / Math.min(1, camera.aspect);
       camera.position.set(center.x + cameraDistance, center.y + cameraDistance, center.z + cameraDistance);
       controls.target.copy(center);
-      controls.autoRotate = true;
+      controls.autoRotate = !reduced;
       controls.autoRotateSpeed = 2.0;
       controls.update();
       const floorSize = maxDimScaled * 3;
@@ -355,6 +356,7 @@
       .then(data => loadSpheres(data));
 
     const gui = new dat.GUI();
+    if (innerWidth < 620) gui.close();
     percentageController = gui.add(guiSettings, 'percentage', 0, 100, 1)
       .name('Largest %')
       .onChange(updateScene);

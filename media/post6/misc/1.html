@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Interactive Julia Set</title>
   <style>
     html, body {
@@ -12,6 +13,7 @@
     }
     canvas {
       display: block;
+      touch-action: none;
     }
   </style>
 </head>
@@ -34,8 +36,7 @@
     // Constant c for the Julia set (initial)
     let c = { re: -0.4, im: 0.6 };
 
-    let dragging = false;
-    let needsRedraw = false;
+    let pending = false;
 
     // Quality settings: use lower resolution while dragging, then full resolution on mouse up.
     let quality = 1; // 1 = full resolution, 2 = half resolution
@@ -139,37 +140,31 @@
       }
     }
 
-    function render() {
-      if (needsRedraw) {
+    function redraw() {
+      if (pending) return;
+      pending = true;
+      requestAnimationFrame(() => {
+        pending = false;
         drawJulia(quality);
-        needsRedraw = false;
-      }
-      requestAnimationFrame(render);
+      });
     }
-    requestAnimationFrame(render);
+    redraw();
 
-    canvas.addEventListener("mousedown", (e) => {
-      dragging = true;
+    canvas.addEventListener("pointerdown", (e) => {
+      if (!e.isPrimary || e.button !== 0) return;
+      canvas.setPointerCapture(e.pointerId);
       quality = 2;
       updateC(e.clientX, e.clientY);
-      needsRedraw = true;
+      redraw();
     });
-    canvas.addEventListener("mousemove", (e) => {
-      if (dragging) {
-        updateC(e.clientX, e.clientY);
-        needsRedraw = true;
-      }
-    });
-    canvas.addEventListener("mouseup", (e) => {
-      dragging = false;
-      quality = 1;
+    canvas.addEventListener("pointermove", (e) => {
+      if (!canvas.hasPointerCapture(e.pointerId)) return;
       updateC(e.clientX, e.clientY);
-      needsRedraw = true;
+      redraw();
     });
-    canvas.addEventListener("mouseleave", () => {
-      dragging = false;
+    canvas.addEventListener("lostpointercapture", () => {
       quality = 1;
-      needsRedraw = true;
+      redraw();
     });
 
     window.addEventListener("resize", () => {
@@ -177,7 +172,7 @@
       height = window.innerHeight;
       canvas.width = width;
       canvas.height = height;
-      needsRedraw = true;
+      redraw();
     });
   </script>
 </body>

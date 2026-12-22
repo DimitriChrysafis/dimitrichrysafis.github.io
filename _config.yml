@@ -1,0 +1,8 @@
+collections:
+  media:
+    output: true
+
+exclude:
+  - folder/post13.md
+  - media/post-images/qwen38-flash-next.png
+  - media/post13

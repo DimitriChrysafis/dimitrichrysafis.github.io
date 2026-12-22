@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ZwiftShift, life of one upshift (3D)</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+
+<link rel="stylesheet" href="/assets/type/legacy.css">
 <style>
   * { box-sizing: border-box; }
   html, body { margin: 0; height: 100%; background: #fbfbfa; color: #1a1a1a; font-family: "IBM Plex Mono", ui-monospace, monospace; overflow: hidden; }
@@ -28,12 +28,22 @@
   .hud > div.ok { background: #f1f8f3; color: #15803d; }
   .hud > div.ok strong, .hud > div.ok strong span { color: #15803d; }
   .hint { position: absolute; right: 12px; top: 10px; font-size: 10px; color: #a0a09e; pointer-events: none; }
-  @media (max-width: 640px) { .hud { grid-template-columns: repeat(3, minmax(0, 1fr)); height: 96px; } #wrap { bottom: 96px; } .lbl i { display: none; } }
+  @media (max-width: 640px) {
+    .hud { grid-template-columns: repeat(3, minmax(0, 1fr)); height: 144px; }
+    .hud > div { padding: 5px; overflow-wrap: anywhere; }
+    .hud strong { font-size: 10px; }
+    #wrap { bottom: 144px; }
+    .lbl { display: none; }
+  }
+  @media (max-width: 640px) and (max-height: 400px) {
+    .hud { height: 70px; overflow-y: auto; }
+    #wrap { bottom: 70px; }
+  }
 </style>
 <script type="importmap">
 { "imports": {
-  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  "three": "/assets/vendor/three/three.module.min.js",
+  "three/addons/": "/assets/vendor/three/"
 } }
 </script>
 </head>
@@ -274,7 +284,7 @@ function resize() {
   const w = wrap.clientWidth, h = wrap.clientHeight, a = w / h, half = 5.5;
   renderer.setSize(w, h, false);
   camera.left = -half * a; camera.right = half * a; camera.top = half; camera.bottom = -half;
-  camera.zoom = a < 1.4 ? 0.58 : 0.92;
+  camera.zoom = Math.min(a * 0.56, a < 1.4 ? 0.58 : 0.92);
   camera.updateProjectionMatrix();
 }
 addEventListener('resize', resize);
