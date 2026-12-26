@@ -1,0 +1,32 @@
+\documentclass[11pt]{article}
+\usepackage[margin=0.9in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{newtxtext}
+\usepackage{microtype}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{7pt}
+\linespread{1.04}
+\pagestyle{empty}
+\begin{document}
+\begin{center}
+{\large\bfseries Dimitri Chrysafis\par}
+\vspace{1mm}
+Statement of Purpose: University of Wisconsin--Madison, M.S.\ in Computer Sciences\par
+\end{center}
+\vspace{1mm}
+
+Running a 104 GB quantized model on a 36 GB laptop taught me that speeding up one bottleneck does not necessarily make the end-to-end system faster. I want to study how memory management, storage hierarchies, and scheduling govern machine learning inference and evaluation under tight resource limits. I am a UW--Madison Computer Sciences undergraduate graduating in May 2027, two years after entering with more than 110 credits from community colleges, UC Irvine, and BYU.
+
+My coursework here pushed me to question simple summary metrics. In CS 524 at UW--Madison, a classmate and I built an exact mixed-integer routing model for superconducting qubits and found that the same four swaps could cost 40.7\% more under a different calibration. In CS 574's time-series competition, I placed first among 113 after noticing that June and July validation folds missed seasonal patterns needed for an August forecast, and added a historical validation fold from the prior year's August before finalizing models.
+
+Outside class, I build and benchmark systems software on my own hardware. My largest project streams experts from SSD to run Qwen3.8-Flash-Next, a 180B-parameter mixture-of-experts model occupying 104 GB under mixed-precision quantization, on a 36 GB Mac. I trained per-layer predictors to fetch experts before the router requested them, but prefetching initially slowed decoding because the cache evicted experts before use. Pinning prefetched experts in the cache and splitting reads across workers lowered median per-prompt read wait from 37.9 to 13.3 seconds across eight held-out prompts with identical output. Yet a trace simulator predicted 1.54 to 3.68 tokens per second from split reads, while median decode throughput moved only from 1.33 to 1.37 tokens per second, rising on five prompts and falling on three. Measuring both the targeted bottleneck and end-to-end decoding prevented me from mistaking reduced I/O wait for a real speedup.
+
+Evaluation raised a related measurement issue in spackle, my Rust coding agent. On a benchmark of 21 repositories with one planted bug each, gpt-4o-mini appeared to solve 40\% until I caught it editing its own test files. Locking protected files reduced the score to 19\%, and a read-before-edit guard made no difference. Without byte-level integrity checks, the benchmark could reward test manipulation rather than genuine bug fixing.
+
+Open-source work exposed similar failure modes in widely used libraries. Across more than 70 merged pull requests in Unsloth, agentmemory, and mlx-audio, I fixed quiet bugs involving streaming data loss, export validation, chunked audio state, and deleted memories persisting in search results.
+
+My accelerated undergraduate path let me move quickly through UW--Madison's core curriculum in algorithms, optimization, and data management while building independent systems projects alongside coursework. Staying at UW--Madison for the traditional M.S.\ lets me build on that momentum through CS 736 (Advanced Operating Systems), CS 744 (Big Data Systems), and CS 764 (Topics in Database Management Systems), while transitioning into sustained, faculty-supervised research via a CS 790 project or thesis across diverse hardware, representative workloads, and independently established baselines.
+
+Two directions in UW--Madison's Systems group directly extend my work: Remzi and Andrea Arpaci-Dusseau's research on storage hierarchies, caching, and memory tiering, and Michael Swift's work on operating-system interfaces to flash and learning-directed scheduling. Specifically, I want to study how application-aware caching and memory management can exploit predictable structure in sparse MoE routing to hide storage latency without triggering cache contention or main-thread materialization overhead, alongside evaluation harnesses whose metrics withstand scrutiny. My long-term goal is to build machine learning infrastructure whose efficiency and reliability are established through rigorous systems research rather than isolated benchmark results.
+
+\end{document}

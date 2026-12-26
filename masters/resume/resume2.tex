@@ -1,0 +1,114 @@
+\RequirePackage{fix-cm}
+\documentclass[letterpaper,10pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{XCharter}
+\usepackage{lato}
+\usepackage{microtype}
+\DisableLigatures[f]{encoding=*}
+\input{glyphtounicode}
+\pdfgentounicode=1
+\usepackage[hmargin=0.47in,vmargin=0.46in]{geometry}
+\usepackage{xcolor}
+\usepackage[bookmarks=false]{hyperref}
+\definecolor{ink}{HTML}{18212D}
+\definecolor{navy}{HTML}{173A5E}
+\definecolor{link}{HTML}{075B7D}
+\definecolor{meta}{HTML}{43596C}
+\definecolor{line}{HTML}{97B0C3}
+\hypersetup{colorlinks,urlcolor=link,pdfauthor={Dimitri Chrysafis},
+  pdftitle={Dimitri Chrysafis | Software Engineering Resume},
+  pdfsubject={AI/ML Infrastructure and GPU Systems}}
+\pagestyle{empty}
+\raggedright
+\frenchspacing
+\hyphenpenalty=10000
+\exhyphenpenalty=10000
+
+\newcommand{\barsep}{\hspace{.53em}\textcolor{line}{\textbar}\hspace{.53em}}
+\newcommand{\dotsep}{\hspace{.48em}\textcolor{meta}{\textperiodcentered}\hspace{.48em}}
+\newcommand{\detail}[1]{{\lato\fontsize{9.5}{11.8}\selectfont\color{meta}#1}}
+\newcommand{\metric}[1]{\mbox{\textbf{#1}}}
+\newcommand{\heading}[2][]{%
+  \par\vskip6.7pt
+  {\lato\bfseries\fontsize{10.9}{12}\selectfont\color{navy}\textls[36]{\MakeUppercase{#2}}}%
+  #1\hspace{8pt}\textcolor{line}{\leaders\hrule height 3.75pt depth -3.2pt\hfill}\null\par
+  \vskip2.5pt}
+\newcommand{\entry}[3]{\textbf{#1}\barsep\detail{#2}\hfill\detail{#3}\par}
+\newcommand{\work}[3]{\textbf{#1}\hfill\detail{#2\barsep #3}\par}
+\newcommand{\point}[1]{\par\vskip1.1pt
+  {\leftskip=10.5pt\noindent\llap{\textcolor{navy}{\textbullet}\hspace{4.5pt}}#1\par}}
+\newcommand{\skill}[2]{\makebox[84pt][l]{\textbf{#1:}}#2\par}
+\newcommand{\gh}[1]{\href{https://github.com/#1}{#1}}
+\newcommand{\project}[1]{\href{https://github.com/DimitriChrysafis/#1}{#1}}
+\newcommand{\pr}[2]{\href{https://github.com/#1/pull/#2}{\##2}}
+\newcommand{\refs}[1]{\unskip\nobreak\hspace{.38em}\mbox{\lato\fontsize{9.1}{11}\selectfont#1}}
+\newcommand{\upr}[1]{\refs{\pr{unslothai/unsloth}{#1}}}
+\newcommand{\audio}[1]{\pr{Neywa-Labs/mlx-audio}{#1}}
+\newcommand{\mem}[1]{\pr{rohitg00/agentmemory}{#1}}
+
+\begin{document}
+\color{ink}\fontsize{10}{11.94}\selectfont
+\begin{minipage}[b]{.44\linewidth}
+  {\lato\bfseries\fontsize{25}{27}\selectfont Dimitri Chrysafis\par}
+  \vskip3.5pt
+  \textcolor{meta}{Saratoga, CA / Madison, WI\barsep U.S. Citizen}
+\end{minipage}%
+\begin{minipage}[b]{.56\linewidth}
+  \raggedleft\lato\fontsize{9.9}{11.9}\selectfont
+  \href{mailto:dimitri.chrysafis@gmail.com}{dimitri.chrysafis@gmail.com}\barsep\href{tel:+16503059037}{650-305-9037}\par
+  \href{https://github.com/DimitriChrysafis}{github.com/DimitriChrysafis}\barsep\href{https://dimitrichrysafis.github.io/}{dimitrichrysafis.github.io}\par
+  \href{https://www.linkedin.com/in/dimitri-c-b720a4368/}{linkedin.com/in/dimitri-c-b720a4368}
+\end{minipage}\par
+
+\heading{Education}
+\textbf{University of Wisconsin-Madison}\dotsep B.S. in Computer Sciences\dotsep\detail{Expected May 2027}\par
+Entered Aug 2025 with \mbox{111+ transfer credits}. On track to complete the B.S. in two years.\par
+\textbf{Core CS (all A):} Algorithms, Optimization, Cryptography, Computer Engineering\par
+
+\heading[\barsep \metric{101 merged PRs} across 4 AI/ML repositories\barsep\detail{Aug--Dec 2026}]{Open-Source Experience}
+\entry{Unsloth}{\gh{unslothai/unsloth} (77 PRs, 84.7k stars)\dotsep\gh{unslothai/unsloth-zoo} (2 PRs)}{79 merged PRs}
+\point{Cut tokenizer input from \metric{9--17M to 0.85--3.9M chars/turn} on an 8.4M-char chat. Retained text was byte-identical.\upr{21675}}
+\point{Restricted Hub uploads to rank~0 in plain DDP, preserving FSDP2 sub-mesh saves.\upr{18686}}
+\point{Excluded norm weights from the embedding LR group. Verified checkpoint resume on CPU and FSDP2/Gloo.\upr{20431}}
+\point{Saved trained multi-token prediction (MTP) heads with named LoRA adapters.\upr{22246}}
+\point{Rejected dot segments in gallery\_id before forwarding MCP media requests.\upr{23550}}
+\point{Preserved videos in MLX VLM collation and added CI tests.\refs{\href{https://github.com/unslothai/unsloth-zoo/pull/2452}{zoo~\#2452}}}
+
+\vskip4pt
+\entry{MLX Audio}{\gh{Neywa-Labs/mlx-audio}}{15 merged PRs\barsep 8.4k stars}
+\point{Buffered trailing samples to align streaming causal convolutions when chunks split a stride. Added a GPU test.\refs{\audio{1245}}}
+\point{Corrected top\_p sampling by replacing raw logits with log-probabilities.\refs{\audio{1149}}}
+\point{Fixed float16/integer PCM wraparound, bf16 writes and NaNs on silent input.\refs{\audio{1243}, \audio{1244}}}
+
+\vskip4pt
+\entry{agentmemory}{\gh{rohitg00/agentmemory}}{7 merged PRs\barsep 31k stars}
+\point{Removed stale entries from BM25 and vector indexes and cascaded facet deletions.\refs{\mem{1601}, \mem{1704}, \mem{1591}}}
+\point{Aborted incomplete snapshots when observation or state reads failed.\refs{\mem{1768}}}
+
+\heading{Systems Projects}
+\work{Real-Time GPU MLS-MPM Fluid Simulators}{tidal-mpm (private)\barsep\project{3d-Volumetric-Fluid-Simulator}\barsep\href{https://dimitrichrysafis.github.io/media/post10/index.html}{Live Demo}}{2025--2026}
+\point{Built a GPU-resident Metal/C++20 solver with a sparse 8\texttimes8\texttimes8 brick pool, saving \mbox{137 MiB} of grid memory. \mbox{64-bit dithered positions} and 16-byte FP16/snorm4x8 velocity-APIC packing kept state at \metric{46.7 B/particle}. Added \mbox{amortized B6 sorting}, 4-level Hi-Z culling, TBDR memoryless depth, narrow-range SSFR and AgX bloom.}
+\point{Reached \metric{10M particles at 93--113 FPS} (up to \mbox{1.13M particles/ms}) on an Apple M3 Max (30-core GPU, 1600\texttimes1000, \mbox{3-run medians}). Measured \mbox{6M at 134--176 FPS} (\mbox{2.18\texttimes{} avg speedup}) and \mbox{2M at 234--364 FPS} (\mbox{1.68\texttimes--2.04\texttimes} per scene, \mbox{1.84\texttimes{} avg}, \mbox{default river 7.43 to 3.64 ms}). Dynamically scaled GPU buffers to \mbox{16M particles} with 0 Metal API/shader errors.}
+\point{Held \metric{60 FPS up to 10M particles} in headless WebGPU/WGSL at 2720\texttimes1726 Retina (\mbox{6M at 60 FPS} on the non-subgroup/f32 fallback, 0 WebGPU errors). Used 4\texttimes4\texttimes4 Morton bin ordering, warp-coherent 1-bit Hi-Z culling and \mbox{16-bucket Early-Z splatting}. Wet-tile SSFR cut composite time \metric{86\%} (\mbox{1.39 to 0.20 ms}) and fluid render time 57\%.}
+
+\vskip4pt
+\work{SSD-Backed Mixture-of-Experts LLM Inference}{\project{qwen3.8-flash-next}\barsep\project{moe-prefetch}}{2026}
+\point{Ran \metric{104 GB 4-bit Qwen3.8-Flash-Next} on a \metric{36 GB M3 Max}. Streamed \mbox{10 of 512 experts/layer} from NVMe through an \mbox{8 GiB cache} using Python/MLX and batched C POSIX reads.}
+\point{PyTorch linear predictors (22 train/8 held-out prompts) reached \metric{67\%} next-layer top-10 decode recall vs.\ \mbox{63\% router reuse} and \mbox{22\% frequency}. In a separate 6-prompt controlled test (fixed predictions, serial reads), pinning raised median \mbox{prefetch hit rate} from \mbox{8\% to 55\%} and median decode from \mbox{1.06 to 1.33 tok/s}, cutting median SSD traffic 33\%.}
+\point{In online tests (8 held-out prompts, 128 generated tokens each), learned top-8 prefetch, pinning and parallel reads cut median cumulative expert-read wait \metric{65\%} (\mbox{37.9 to 13.3 s}). All \mbox{1,024 tokens} were byte-identical to the heuristic baseline. Median decode rose from \mbox{1.33 to 1.37 tok/s} (5/8 faster, 3 slower, 7 read more bytes).}
+
+\vskip4pt
+\work{Spackle: Rust Coding Agent \& Anti-Tamper Eval Harness}{\project{spackle}\barsep llama.cpp and OpenAI-compatible APIs}{2026}
+\point{Built a Rust/Tokio CLI with symlink-checked workspace boundaries, read-before-edit rules and configurable shell approvals.}
+\point{Wrote a bytewise grader to restore altered reference tests and disqualify tampered runs. Caught GPT-4o mini editing tests in \metric{11 of 63 trials} (21 seeded-bug repositories, 3 trials each). 12/63 passed vs.\ 25/63 in an earlier unchecked batch.}
+
+\heading{Technical Skills}
+\skill{Languages}{Python, C++20, C, Rust, TypeScript, JavaScript, Objective-C++, Metal, WGSL, SQL}
+\skill{ML \& Inference}{PyTorch, DDP, FSDP2, PEFT/LoRA, MLX, llama.cpp, Hugging Face}
+\skill{Systems \& GPU}{Apple Metal, WebGPU, Accelerate, Tokio, POSIX I/O, Git/CI}
+
+\heading{Honors \& Athletics}
+\metric{1st of 113}, CS 574 Daily Retail Sales Forecasting (public/private leaderboards), \metric{0.37118 private RMSLE}\dotsep\detail{Fall 2026}\par
+\textbf{Dean's List}, Irvine Valley College (Spring \& Fall 2024) and Saddleback College (Spring 2025)\par
+\href{https://www.finisherpix.com/en/photos/10742/432}{\textbf{Ironman Wisconsin finisher}}, Madison, WI\dotsep\detail{Sep 2026}\par
+\end{document}
