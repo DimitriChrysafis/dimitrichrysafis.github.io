@@ -3,12 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Blog | Dimitri Chrysafis</title>
-  <meta name="description" content="Coming soon.">
+  <title>My third fluid simulator | Dimitri Chrysafis</title>
+  <meta name="description" content="My third fluid simulator. A graphics note by Dimitri Chrysafis.">
   <meta name="author" content="Dimitri Chrysafis">
   <link rel="icon" href="/assets/dc.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/assets/type/legacy.css">
-  <meta name="robots" content="noindex">
   <link rel="stylesheet" href="/assets/site.css">
 </head>
 <body id="top" class="page">
@@ -25,9 +24,36 @@
 
   </header>
   <main id="main">
-  <h1>Blog</h1>
-  <p>Coming soon.</p>
-  <a class="text-link" href="/media/post10/index.html">Open River Rapids</a>
+  <article>
+    <header class="note-title">
+      <h1>My third fluid simulator</h1>
+      <time datetime="2026-12">December 2026</time>
+    </header>
+    <div class="prose">
+      <p>In 2024 I put my first fluid simulator on GitHub. This was the entire description:</p>
+<blockquote><a href="https://github.com/DimitriChrysafis/Fluid-Simulator">A poorly written fluid simulator which I will revisit when I learn more</a></blockquote>
+<p>Apparently I meant it. In 2025 I made <a href="https://github.com/DimitriChrysafis/Fluid">a 2D version in one HTML file</a>. The current one has a river, planks you can snap together and an unreasonable number of rubber ducks.</p>
+<figure>
+  <video controls playsinline preload="none" width="1280" height="720" poster="/assets/images/river-frame.webp" aria-label="River Rapids demonstration: ducks falling down a waterfall past movable dams">
+    <source src="/assets/images/river.mp4" type="video/mp4">
+    <a href="/assets/images/river.mp4">Watch the recording</a>
+  </video>
+  <figcaption>Eleven seconds from a larger test run. <a href="/media/post10/index.html">Try the live WebGPU version</a>.</figcaption>
+</figure>
+<h2>What the ducks do</h2>
+<p>Click the big duck above the waterfall. A flock drops into the river. If you drag a plank across the current, you can catch a few behind it. Move the plank away and watch them go.</p>
+<p>The water pushes the ducks around, and the ducks push back. That second part is why I like them. A duck going down a waterfall is funny, but it&rsquo;s also a pretty good way to see which way the water is moving.</p>
+<h2>Where the water goes</h2>
+<p>By default the river fills up to two million particles. I use MLS-MPM, a method that alternates between particles and a grid. Particles transfer mass and momentum to nearby grid cells. The solver updates the grid, then the particles pick up their new velocities.</p>
+<p>I keep those steps on the GPU. Getting positions back to JavaScript just to send them to the renderer again would be a lot of traffic for no good reason.</p>
+<p>Press <kbd>F</kbd> to switch between the surface and the individual particles. <kbd>U</kbd> is for more ducks.</p>
+<div class="links"><a href="/media/post10/index.html">Open River Rapids</a><a href="https://github.com/DimitriChrysafis/3d-Volumetric-Fluid-Simulator">Source code</a><a href="https://github.com/DimitriChrysafis/tidal-mpm">Metal version</a></div>
+
+    </div>
+    <nav class="links endnote" aria-label="After the post">
+<a href="/writing/">All posts</a>      <a href="#top">Back to top</a>
+    </nav>
+  </article>
   </main>
 </body>
 </html>
