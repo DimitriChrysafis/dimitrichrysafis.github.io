@@ -1,13 +1,4 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://dimitrichrysafis.github.io/</loc></url>
-  <url><loc>https://dimitrichrysafis.github.io/course-projects/</loc></url>
-  <url><loc>https://dimitrichrysafis.github.io/cs566-project/</loc></url>
-  <url><loc>https://dimitrichrysafis.github.io/documents/</loc></url>
-  <url><loc>https://dimitrichrysafis.github.io/playground/</loc></url>
-  <url><loc>https://dimitrichrysafis.github.io/media/post10/</loc></url>
-  <url><loc>https://dimitrichrysafis.github.io/media/post8/bunny.html</loc></url>
-  <url><loc>https://dimitrichrysafis.github.io/media/post9/</loc></url>
-  <url><loc>https://dimitrichrysafis.github.io/media/post6/notnewton/</loc></url>
-  <url><loc>https://dimitrichrysafis.github.io/media/post6/newton/combinedNewton.html</loc></url>
-</urlset>
+<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <sitemap><loc>https://dimitrichrysafis.github.io/sitemap-pages.xml</loc></sitemap>
+</sitemapindex>
