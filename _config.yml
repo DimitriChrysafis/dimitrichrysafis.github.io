@@ -3,6 +3,11 @@ collections:
     output: true
 
 exclude:
+  - media/garbage
+  - folder/garbage.md
+  - masters/resume/resume2.pdf
+  - masters/resume/resume2.tex
+  - masters/graschooldeadlines.csv
   - folder/post13.md
   - media/post-images/qwen38-flash-next.png
   - media/post13
