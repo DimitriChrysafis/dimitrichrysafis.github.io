@@ -3,20 +3,21 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Blog | Dimitri Chrysafis</title>
-  <meta name="description" content="Coming soon.">
+  <title>Fractals | Dimitri Chrysafis</title>
+  <meta name="description" content="Julia sets, Newton's method and Kleinian limit sets: escape-time pictures and the math behind them.">
   <meta name="author" content="Dimitri Chrysafis">
+  <link rel="canonical" href="https://dimitrichrysafis.github.io/writing/fractals/">
   <link rel="icon" href="/assets/dc.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/assets/type/legacy.css">
-  <meta name="robots" content="noindex">
   <link rel="stylesheet" href="/assets/site.css">
+  <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
 </head>
 <body id="top" class="page">
   <a href="#main" class="skip">Skip to content</a>
   <header class="mast">
     <a href="/">Dimitri Chrysafis</a>
     <nav aria-label="Site">
-  <a href="/writing/" aria-current="true">blog</a>
+  <a href="/writing/" aria-current="page">blog</a>
   <a href="/projects/">projects</a>
   <a href="/course-projects/">course projects</a>
   <a href="/playground/">demos</a>
@@ -25,8 +26,157 @@
 
   </header>
   <main id="main">
-  <h1>Blog</h1>
-  <p>Coming soon.</p>
+  <article>
+    <header class="note-title">
+      <h1>Fractals</h1>
+      <time datetime="2025-01">January 2025</time>
+    </header>
+    <div class="prose markdown-content post6-content">
+      <p>The fractals in this post:</p>
+      <ul>
+        <li><a href="/media/post6/newton/combinedNewton.html">Newton&rsquo;s fractal</a></li>
+        <li><a href="/media/post6/notnewton/index.html">Kleinian limit set (Maskit)</a></li>
+        <li><a href="/media/post6/misc/1.html">Julia fractal</a> (Swift on Metal)</li>
+        <li>A Mandelbulb, in GLSL</li>
+      </ul>
+
+      <h2>Starting with Julia</h2>
+      <p>The Julia set is defined by the recurrence</p>
+      $$
+      z_{n+1} = z_n^2 + c, \qquad z_0 \in \mathbb{C}, \quad c \in \mathbb{C}.
+      $$
+      <p>A point escapes once</p>
+      $$
+      |z_n| > 2.
+      $$
+      <p>The filled Julia set for a fixed \(c\) is</p>
+      $$
+      K_c = \{\, z_0 \in \mathbb{C} : |z_n| \le 2 \text{ for all } n \,\}.
+      $$
+      <p>The escape-time function is</p>
+      $$
+      N(z_0) = \min \{\, n \in \mathbb{N} : |z_n| > 2 \,\} \quad (\text{if no such } n, \; N(z_0)=\infty).
+      $$
+
+      <h3>Demo expansion</h3>
+      <p>Write</p>
+      $$
+      z_0 = x_0 + i\,y_0 \quad \text{and} \quad c = a + i\,b.
+      $$
+      <p>Then the first iterate is</p>
+      $$
+      z_1 = (x_0^2 - y_0^2 + a) + i\,(2x_0y_0 + b).
+      $$
+      <p>and the second is</p>
+      $$
+      \begin{aligned}
+      z_2 &amp;= \Bigl[(x_0^2 - y_0^2 + a)^2 - (2x_0y_0 + b)^2 + a\Bigr] \\
+      &amp;\quad + i\,\Bigl[\,2(x_0^2 - y_0^2 + a)(2x_0y_0 + b) + b\,\Bigr].
+      \end{aligned}
+      $$
+      <p>After that it is just the same recurrence over and over.</p>
+
+      <h3>How to actually make the picture</h3>
+      <p>Pick a grid of starting points \(z_0\) in the complex plane. Run the recurrence on each point. Count how many iterations it takes to escape. That count is \(N(z_0)\).</p>
+      <p>Points with small \(N(z_0)\) blow up fast. Points that never escape, or take a very long time, are part of the filled Julia set. Those are the points that define the picture.</p>
+      <p>Click and drag anywhere on the black poster. Changing \(c\) is what makes it change.</p>
+      <iframe src="/media/post6/misc/1.html" title="Julia fractal, click and drag to change c" style="height: 28rem"></iframe>
+      <p>Made in Swift on Metal.</p>
+      <div class="responsive-embed">
+        <iframe src="https://www.youtube.com/embed/MqJBRySBNvY" title="Julia fractal video" allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture" allowfullscreen style="height: 28rem"></iframe>
+      </div>
+
+      <h2>Newton&rsquo;s method iteration</h2>
+      <p>Newton&rsquo;s method updates a point by</p>
+      $$
+      z_{n+1} = z_n - \frac{f(z_n)}{f'(z_n)}.
+      $$
+      <p>For</p>
+      $$
+      f(z) = z^3 - 1,
+      $$
+      <p>we have</p>
+      $$
+      f'(z) = 3z^2.
+      $$
+      <p>So the iteration becomes</p>
+      $$
+      z_{n+1} = z_n - \frac{z_n^3 - 1}{3z_n^2}.
+      $$
+      <p>Starting from an initial guess \(z_0\), the iteration converges to one of the roots of \(z^3 - 1\).</p>
+      <p>Initial guess matters a lot. For \(f(z) = z^3 - 1\) there are three roots, \(z = 1, e^{2\pi i / 3}, e^{4\pi i / 3}\), so the method usually converges to whichever root the starting point falls toward.</p>
+      <p>Iteration stops when</p>
+      $$
+      |f(z_n)| < \varepsilon,
+      $$
+      <p>for a small threshold \(\varepsilon &gt; 0\).</p>
+      <p>Click around here to see the convergence.</p>
+      <iframe src="/media/post6/newton/combinedNewton.html" title="Newton fractal demo" style="height: 28rem"></iframe>
+
+      <h2>Kleinian groups and their goofy circle patterns</h2>
+      <p>A <strong>Kleinian group</strong> \(G\) is a discrete subgroup of \(\operatorname{PSL}(2,\mathbb{C})\). Its elements act on the Riemann sphere</p>
+      $$
+      \widehat{\mathbb{C}} = \mathbb{C} \cup \{\infty\}
+      $$
+      <p>by Möbius transformations. That is where the circular and fractal patterns come from.</p>
+      <h3>Möbius transformations</h3>
+      <p>A Möbius transformation is</p>
+      $$
+      T(z) = \frac{az+b}{cz+d}, \quad a,b,c,d\in\mathbb{C}, \quad ad-bc\neq 0.
+      $$
+      <p>A common normalization is</p>
+      $$
+      ad - bc = 1.
+      $$
+      <p>These maps send circles and lines to circles or lines, which is the main geometric reason the images look the way they do.</p>
+      <h3>Group action</h3>
+      <p>The group acts on the Riemann sphere by</p>
+      $$
+      G \times \widehat{\mathbb{C}} \to \widehat{\mathbb{C}}, \quad (g, z) \mapsto g(z).
+      $$
+      <p>Repeating those transformations produces the dense, self-similar patterns.</p>
+      <h3>Limit set</h3>
+      <p>For a point \(z \in \widehat{\mathbb{C}}\), its orbit is</p>
+      $$
+      G(z) = \{\, g(z) : g \in G \,\}.
+      $$
+      <p>The <strong>limit set</strong> \(\Lambda(G)\) is</p>
+      $$
+      \Lambda(G) = \overline{G(z)} \setminus \{\text{isolated points}\},
+      $$
+      <p>or equivalently,</p>
+      $$
+      \Lambda(G) = \{\, w \in \widehat{\mathbb{C}} : \exists\, \{g_n\} \subset G \text{ with } g_n(z) \to w \,\}.
+      $$
+      <h3>Domain of discontinuity</h3>
+      <p>The <strong>domain of discontinuity</strong> is</p>
+      $$
+      \Omega(G) = \widehat{\mathbb{C}} \setminus \Lambda(G).
+      $$
+      <p>On \(\Omega(G)\), the action of \(G\) is properly discontinuous:</p>
+      $$
+      \forall\, z \in \Omega(G), \quad \exists\, U \ni z \text{ such that } \{\, g \in G : g(U) \cap U \neq \varnothing \,\} \text{ is finite.}
+      $$
+      <h3>Generating circular patterns</h3>
+      <p>The circular look comes from two things:</p>
+      <p><strong>Circle preservation:</strong> Möbius transformations preserve circles and lines, so repeated application keeps producing circular arcs and circles.</p>
+      <p><strong>Inversions and reflections:</strong> Many elements of Kleinian groups can be viewed as inversions in circles. An inversion in a circle \(C\) with center \(c\) and radius \(r\) is</p>
+      $$
+      z \mapsto c + \frac{r^2}{\overline{z-c}},
+      $$
+      <p>which swaps the inside and outside of the circle.</p>
+      <iframe src="/media/post6/notnewton/index.html" title="Kleinian limit set demo" style="height: 28rem"></iframe>
+      <figure>
+        <img src="/media/post6/freezeframe2.png" alt="Freeze frame of a Kleinian limit set">
+      </figure>
+    </div>
+    <nav class="links endnote" aria-label="After the post">
+      <a href="https://github.com/DimitriChrysafis/Julia-Stuff">Julia source</a>
+      <a href="https://github.com/DimitriChrysafis/KleinianFractal">Kleinian source</a>
+      <a href="/writing/">All posts</a>
+      <a href="#top">Back to top</a>
+    </nav>
+  </article>
   </main>
 </body>
 </html>

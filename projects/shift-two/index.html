@@ -3,12 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Projects | Dimitri Chrysafis</title>
-  <meta name="description" content="Coming soon.">
+  <title>Shift Two | Dimitri Chrysafis</title>
+  <meta name="description" content="A two-button wireless shifter for Zwift: minus on the left, plus on the right.">
   <meta name="author" content="Dimitri Chrysafis">
+  <link rel="canonical" href="https://dimitrichrysafis.github.io/projects/shift-two/">
   <link rel="icon" href="/assets/dc.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/assets/type/legacy.css">
-  <meta name="robots" content="noindex">
   <link rel="stylesheet" href="/assets/site.css">
 </head>
 <body id="top" class="page">
@@ -17,7 +17,7 @@
     <a href="/">Dimitri Chrysafis</a>
     <nav aria-label="Site">
   <a href="/writing/">blog</a>
-  <a href="/projects/" aria-current="true">projects</a>
+  <a href="/projects/" aria-current="page">projects</a>
   <a href="/course-projects/">course projects</a>
   <a href="/playground/">demos</a>
   <a href="/about/">about</a>
@@ -25,8 +25,26 @@
 
   </header>
   <main id="main">
-  <h1>Projects</h1>
-  <p>Coming soon.</p>
+  <article>
+    <header class="note-title">
+      <h1>Shift Two</h1>
+      <time datetime="2026-12">December 2026</time>
+    </header>
+    <div class="prose markdown-content project-shift-two-content">
+      <p>Shift Two is a two-button wireless shifter for Zwift. Mount <strong>minus on the left</strong> and <strong>plus on the right</strong>. Each pod has one dished button, a battery switch and a USB-C charging port, and each connects to the Mac independently. Zwift sees one controller.</p>
+      <p>The keys are 25.6 &times; 27.6&nbsp;mm, with a shallow cup and raised plus and minus signs you can tell apart by touch. Each key sits over a sealed Omron B3S-1002. One press sends one shift, even if you keep holding.</p>
+      <h2>Two builds</h2>
+      <p>The rechargeable XIAO version is the one I&rsquo;m printing first. The lower-cost pair uses two $4.16 E73 modules: budget $19.36 with a borrowed programmer or $23.36 with a reusable Pico, plus cells, bench supplies, tax and shipping. The E73 needs fine soldering and SWD programming, and its case is 3.4&nbsp;mm taller.</p>
+      <p>Test shifting on the Mac for free first, then print one strap gauge before buying any electronics. The build guides include order numbers for both pods and messages you can send to a printer or soldering shop.</p>
+      <h2>Status</h2>
+      <p>This is a prototype. The firmware builds, the Mac bridge passes loopback tests and the parts slice. Strap fit, button feel, Bluetooth recovery, battery life and live shifting on the current game still need a physical test.</p>
+    </div>
+    <nav class="links endnote" aria-label="After the post">
+      <a href="https://github.com/DimitriChrysafis/ZwiftHardware">Source code</a>
+      <a href="/projects/">Projects</a>
+      <a href="#top">Back to top</a>
+    </nav>
+  </article>
   </main>
 </body>
 </html>

@@ -3,20 +3,21 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Blog | Dimitri Chrysafis</title>
-  <meta name="description" content="Coming soon.">
+  <title>Fourier fun | Dimitri Chrysafis</title>
+  <meta name="description" content="Rebuilding drawings and waves from sine and cosine terms.">
   <meta name="author" content="Dimitri Chrysafis">
+  <link rel="canonical" href="https://dimitrichrysafis.github.io/writing/fourier/">
   <link rel="icon" href="/assets/dc.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/assets/type/legacy.css">
-  <meta name="robots" content="noindex">
   <link rel="stylesheet" href="/assets/site.css">
+  <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
 </head>
 <body id="top" class="page">
   <a href="#main" class="skip">Skip to content</a>
   <header class="mast">
     <a href="/">Dimitri Chrysafis</a>
     <nav aria-label="Site">
-  <a href="/writing/" aria-current="true">blog</a>
+  <a href="/writing/" aria-current="page">blog</a>
   <a href="/projects/">projects</a>
   <a href="/course-projects/">course projects</a>
   <a href="/playground/">demos</a>
@@ -25,8 +26,94 @@
 
   </header>
   <main id="main">
-  <h1>Blog</h1>
-  <p>Coming soon.</p>
+  <article>
+    <header class="note-title">
+      <h1>Fourier fun</h1>
+      <time datetime="2024-12">December 2024</time>
+    </header>
+    <div class="prose markdown-content post2-content">
+      <p>This post is mostly about the demos. The idea is simple: a periodic signal or closed drawing can be rebuilt by stacking rotating sine and cosine terms. More terms means more detail.</p>
+      <p>I rebuilt the drawing demo since then, as a live <a href="/media/post9/">Fourier portrait</a>.</p>
+
+      <h2>The main drawing demo</h2>
+      <figure>
+        <video controls preload="metadata" aria-label="Fourier series drawing demo">
+          <source src="/media/post2/helloworld.mp4" type="video/mp4">
+          Your browser does not support the video tag.
+        </video>
+      </figure>
+      <p>The red path is the part to watch. As more Fourier terms are added, the reconstruction locks onto the drawing.</p>
+      <p>The approximation is</p>
+      $$
+      f(x) \approx \frac{a_0}{2} + \sum_{n=1}^{N} \left( a_n \cos(n \omega_0 x) + b_n \sin(n \omega_0 x) \right)
+      $$
+      <p>with</p>
+      $$
+      \omega_0 = \frac{2\pi}{T}
+      $$
+      <p>and coefficients</p>
+      $$
+      a_n = \frac{2}{T} \int_0^T f(x) \cos(n \omega_0 x) \, dx,
+      \qquad
+      b_n = \frac{2}{T} \int_0^T f(x) \sin(n \omega_0 x) \, dx
+      $$
+      <p>That is the whole game: measure the coefficients, then add the waves back together.</p>
+      <p>The examples below use the same idea on different shapes.</p>
+      <div class="pair">
+        <figure><img src="/media/post2/github.gif" alt="GitHub logo drawn with a Fourier series"></figure>
+        <figure><img src="/media/post2/mario.gif" alt="Mario drawn with a Fourier series"></figure>
+        <figure><img src="/media/post2/dragon.gif" alt="Dragon drawn with a Fourier series"></figure>
+        <figure><img src="/media/post2/flower.gif" alt="Flower drawn with a Fourier series"></figure>
+      </div>
+      <p>Code for this version is in <a href="https://github.com/DimitriChrysafis/FourierDrawer/blob/main/BonusCode.py">BonusCode.py</a>.</p>
+
+      <h2>Why the animation looks smooth</h2>
+      <p>If I just jump from 5 terms to 10 to 15, the video looks choppy. So I ease the number of active coefficients over time instead.</p>
+      <p>Let</p>
+      $$
+      t = \frac{\text{current frame}}{\text{total frames} - 1}
+      $$
+      <p>and use a smooth easing curve to choose how many terms are active:</p>
+      $$
+      K(t) = \text{maxCoeffs} \cdot \text{interpolation}(t)
+      $$
+      <p>Same math, better motion.</p>
+
+      <h2>Square wave demo</h2>
+      <figure>
+        <video controls preload="metadata" aria-label="Square wave Fourier series">
+          <source src="/media/post2/squarewave.mp4" type="video/mp4">
+          Your browser does not support the video tag.
+        </video>
+      </figure>
+      <p><a href="https://www.shadertoy.com/view/ldBGzy">Original source on Shadertoy</a>.</p>
+      <p>A square wave is a nice example because the Fourier series is very clean:</p>
+      $$
+      f(x) = \frac{4}{\pi} \sum_{n=0}^{\infty} \frac{1}{2n+1} \sin((2n+1)\omega_0 x)
+      $$
+      <p>Only odd harmonics show up. As you add terms, the corners sharpen, but you still get the usual Gibbs overshoot near the jumps.</p>
+
+      <h2>Sawtooth wave demo</h2>
+      <figure>
+        <video controls preload="metadata" aria-label="Sawtooth wave Fourier series">
+          <source src="/media/post2/sawtooth.mp4" type="video/mp4">
+          Your browser does not support the video tag.
+        </video>
+      </figure>
+      <p><a href="https://www.shadertoy.com/view/ldBGzy">Original source on Shadertoy</a>.</p>
+      <p>The sawtooth keeps every harmonic:</p>
+      $$
+      f(x) = \frac{2}{\pi} \sum_{n=1}^{\infty} \frac{1}{n} \sin(n \omega_0 x)
+      $$
+      <p>So the reconstruction fills in detail more gradually across all frequencies.</p>
+      <p><a href="https://codepen.io/anon/pen/jPGJMK">Fourier series animation on CodePen</a>.</p>
+    </div>
+    <nav class="links endnote" aria-label="After the post">
+      <a href="/media/post9/">Fourier portrait</a>
+      <a href="/writing/">All posts</a>
+      <a href="#top">Back to top</a>
+    </nav>
+  </article>
   </main>
 </body>
 </html>

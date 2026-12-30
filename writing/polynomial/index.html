@@ -3,20 +3,21 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Blog | Dimitri Chrysafis</title>
-  <meta name="description" content="Coming soon.">
+  <title>Solving a polynomial | Dimitri Chrysafis</title>
+  <meta name="description" content="Turn a polynomial into a companion matrix, run QR iteration, and read the roots off the diagonal.">
   <meta name="author" content="Dimitri Chrysafis">
+  <link rel="canonical" href="https://dimitrichrysafis.github.io/writing/polynomial/">
   <link rel="icon" href="/assets/dc.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/assets/type/legacy.css">
-  <meta name="robots" content="noindex">
   <link rel="stylesheet" href="/assets/site.css">
+  <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
 </head>
 <body id="top" class="page">
   <a href="#main" class="skip">Skip to content</a>
   <header class="mast">
     <a href="/">Dimitri Chrysafis</a>
     <nav aria-label="Site">
-  <a href="/writing/" aria-current="true">blog</a>
+  <a href="/writing/" aria-current="page">blog</a>
   <a href="/projects/">projects</a>
   <a href="/course-projects/">course projects</a>
   <a href="/playground/">demos</a>
@@ -25,8 +26,127 @@
 
   </header>
   <main id="main">
-  <h1>Blog</h1>
-  <p>Coming soon.</p>
+  <article>
+    <header class="note-title">
+      <h1>Solving a polynomial</h1>
+      <time datetime="2025-01">January 2025</time>
+    </header>
+    <div class="prose markdown-content post4-content">
+      <p>This project takes a polynomial, turns it into a matrix, runs QR iteration, and reads off the roots.</p>
+      <p><a href="https://github.com/DimitriChrysafis/dimitrichrysafis.github.io/blob/main/media/post4/main.cpp">Link to the code</a>.</p>
+      <p>The whole idea is</p>
+      $$
+      \text{polynomial coefficients}
+      \rightarrow
+      \text{companion matrix}
+      \rightarrow
+      \text{QR iterations}
+      \rightarrow
+      \text{almost diagonal matrix}
+      \rightarrow
+      \text{roots}
+      $$
+      <p>The key fact is simple:</p>
+      $$
+      \text{roots of the polynomial} = \text{eigenvalues of the companion matrix}
+      $$
+      <p>So instead of solving the polynomial directly, I solve an eigenvalue problem.</p>
+      <p>Start with</p>
+      $$
+      P(x) = a_nx^n + a_{n-1}x^{n-1} + \dots + a_1x + a_0
+      $$
+      <p>First normalize by the leading coefficient so the polynomial is monic. Then build the companion matrix. The version I use in code is</p>
+      $$
+      C=
+      \begin{bmatrix}
+      -a_{n-1} &amp; -a_{n-2} &amp; \dots &amp; -a_1 &amp; -a_0 \\
+      1 &amp; 0 &amp; \dots &amp; 0 &amp; 0 \\
+      0 &amp; 1 &amp; \dots &amp; 0 &amp; 0 \\
+      \vdots &amp; \vdots &amp; \ddots &amp; \vdots &amp; \vdots \\
+      0 &amp; 0 &amp; \dots &amp; 1 &amp; 0
+      \end{bmatrix}
+      $$
+      <p>That matrix has the same eigenvalues as the roots of the polynomial.</p>
+      <p>Take</p>
+      $$
+      P(x)=x^4-10x^3+35x^2-50x+24
+      $$
+      <p>The normalized coefficients are already</p>
+      $$
+      1,\,-10,\,35,\,-50,\,24
+      $$
+      <p>So the companion matrix becomes</p>
+      $$
+      C=
+      \begin{bmatrix}
+      10 &amp; -35 &amp; 50 &amp; -24 \\
+      1 &amp; 0 &amp; 0 &amp; 0 \\
+      0 &amp; 1 &amp; 0 &amp; 0 \\
+      0 &amp; 0 &amp; 1 &amp; 0
+      \end{bmatrix}
+      $$
+      <p>At that point the polynomial problem is just a matrix problem.</p>
+      <p>For the current matrix \(C_k\), compute</p>
+      $$
+      C_k = Q_kR_k
+      $$
+      <p>and then build the next matrix with</p>
+      $$
+      C_{k+1} = R_kQ_k
+      $$
+      <p>So the iteration looks like this:</p>
+      $$
+      C_0
+      \rightarrow
+      Q_0R_0
+      \rightarrow
+      R_0Q_0 = C_1
+      \rightarrow
+      Q_1R_1
+      \rightarrow
+      R_1Q_1 = C_2
+      \rightarrow \cdots
+      $$
+      <p>In the decomposition \(C = QR\), the matrix \(Q\) is orthogonal and \(R\) is upper triangular. Every pass is basically</p>
+      $$
+      \text{factor} \rightarrow \text{swap order} \rightarrow \text{repeat}
+      $$
+      <p>That repeated reorder keeps the eigenvalues the same, but pushes the matrix toward upper-triangular / diagonal form.</p>
+      <p>I stop when the off-diagonal terms are tiny:</p>
+      $$
+      |C_{ij}| < \varepsilon \qquad (i \neq j)
+      $$
+      <p>with something like</p>
+      $$
+      \varepsilon = 10^{-15}
+      $$
+      <p>Once the matrix has basically converged,</p>
+      $$
+      C_{final} \approx
+      \begin{bmatrix}
+      \lambda_1 &amp; 0 &amp; 0 &amp; 0 \\
+      0 &amp; \lambda_2 &amp; 0 &amp; 0 \\
+      0 &amp; 0 &amp; \lambda_3 &amp; 0 \\
+      0 &amp; 0 &amp; 0 &amp; \lambda_4
+      \end{bmatrix}
+      $$
+      <p>then</p>
+      $$
+      \{\lambda_1,\lambda_2,\lambda_3,\lambda_4\}
+      $$
+      <p>are the roots.</p>
+      <p>For the example above, the roots are</p>
+      $$
+      1,\,2,\,3,\,4
+      $$
+      <p>That is why I like this approach. I do not need a separate closed-form trick for every degree. I just build the companion matrix, run QR until it settles, and read the diagonal.</p>
+    </div>
+    <nav class="links endnote" aria-label="After the post">
+      <a href="https://github.com/DimitriChrysafis/dimitrichrysafis.github.io/blob/main/media/post4/main.cpp">Source code</a>
+      <a href="/writing/">All posts</a>
+      <a href="#top">Back to top</a>
+    </nav>
+  </article>
   </main>
 </body>
 </html>

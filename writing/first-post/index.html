@@ -3,12 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Blog | Dimitri Chrysafis</title>
-  <meta name="description" content="Coming soon.">
+  <title>My first post | Dimitri Chrysafis</title>
+  <meta name="description" content="Firing up the HTML neurons again to make a little blog.">
   <meta name="author" content="Dimitri Chrysafis">
+  <link rel="canonical" href="https://dimitrichrysafis.github.io/writing/first-post/">
   <link rel="icon" href="/assets/dc.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/assets/type/legacy.css">
-  <meta name="robots" content="noindex">
   <link rel="stylesheet" href="/assets/site.css">
 </head>
 <body id="top" class="page">
@@ -16,7 +16,7 @@
   <header class="mast">
     <a href="/">Dimitri Chrysafis</a>
     <nav aria-label="Site">
-  <a href="/writing/" aria-current="true">blog</a>
+  <a href="/writing/" aria-current="page">blog</a>
   <a href="/projects/">projects</a>
   <a href="/course-projects/">course projects</a>
   <a href="/playground/">demos</a>
@@ -25,8 +25,28 @@
 
   </header>
   <main id="main">
-  <h1>Blog</h1>
-  <p>Coming soon.</p>
+  <article>
+    <header class="note-title">
+      <h1>My first post</h1>
+      <time datetime="2025-01">January 2025</time>
+    </header>
+    <div class="prose markdown-content post1-content">
+      <p>I didn&rsquo;t want to just use some blog template, so I fired up the HTML neurons, which haven&rsquo;t been used since 2018, to slap together this little site. There&rsquo;s a little easter egg if you hit <kbd>P</kbd> on the home page. Quite proud I got this working, and I&rsquo;m happy with it so far. Hopefully it doesn&rsquo;t become a dead project.</p>
+      <p>If someone wants to post something, just make a pull request to GitHub and I&rsquo;ll post it.</p>
+      <p>Below is a visualization I made to give you an overview of what&rsquo;s coming up. I plan on posting some project material as well as personal stuff. Just for myself.</p>
+      <figure>
+        <video controls preload="metadata" aria-label="Fourier drawing demo preview">
+          <source src="/media/post1/myfirstblogvideo.mp4" type="video/mp4">
+          Your browser does not support the video tag.
+        </video>
+        <figcaption>A Fourier demo, for the next post.</figcaption>
+      </figure>
+    </div>
+    <nav class="links endnote" aria-label="After the post">
+      <a href="/writing/">All posts</a>
+      <a href="#top">Back to top</a>
+    </nav>
+  </article>
   </main>
 </body>
 </html>

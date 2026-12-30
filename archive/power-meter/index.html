@@ -3,12 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Archive | Dimitri Chrysafis</title>
-  <meta name="description" content="Coming soon.">
+  <title>X-Lab power meter | Dimitri Chrysafis</title>
+  <meta name="description" content="A Swift app that reads live watts from a Bluetooth power meter and logs the samples to CSV.">
   <meta name="author" content="Dimitri Chrysafis">
+  <link rel="canonical" href="https://dimitrichrysafis.github.io/archive/power-meter/">
   <link rel="icon" href="/assets/dc.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/assets/type/legacy.css">
-  <meta name="robots" content="noindex">
   <link rel="stylesheet" href="/assets/site.css">
 </head>
 <body id="top" class="page">
@@ -25,8 +25,21 @@
 
   </header>
   <main id="main">
-  <h1>Archive</h1>
-  <p>Coming soon.</p>
+  <article>
+    <header class="note-title">
+      <h1>X-Lab power meter</h1>
+      <time datetime="2026-06">June 2026</time>
+    </header>
+    <div class="prose markdown-content archive-power-meter-content">
+      <p>This was a Swift app for reading a Bluetooth power meter. It scans for the meter, pairs over CoreBluetooth, and shows the live wattage, connection status and battery percentage.</p>
+      <p>Every sample is timestamped and logged to CSV as it arrives, so a ride ends up as a file you can plot afterwards instead of a number that was on screen for a second.</p>
+    </div>
+    <nav class="links endnote" aria-label="After the post">
+      <a href="https://github.com/DimitriChrysafis/Spider">Source code</a>
+      <a href="/archive/">Archive</a>
+      <a href="#top">Back to top</a>
+    </nav>
+  </article>
   </main>
 </body>
 </html>

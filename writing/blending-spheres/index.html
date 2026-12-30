@@ -3,20 +3,21 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Blog | Dimitri Chrysafis</title>
-  <meta name="description" content="Coming soon.">
+  <title>Smooth blending of spheres | Dimitri Chrysafis</title>
+  <meta name="description" content="SDF smooth unions: blend the distance field, the material, and shade with the blended normal.">
   <meta name="author" content="Dimitri Chrysafis">
+  <link rel="canonical" href="https://dimitrichrysafis.github.io/writing/blending-spheres/">
   <link rel="icon" href="/assets/dc.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/assets/type/legacy.css">
-  <meta name="robots" content="noindex">
   <link rel="stylesheet" href="/assets/site.css">
+  <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
 </head>
 <body id="top" class="page">
   <a href="#main" class="skip">Skip to content</a>
   <header class="mast">
     <a href="/">Dimitri Chrysafis</a>
     <nav aria-label="Site">
-  <a href="/writing/" aria-current="true">blog</a>
+  <a href="/writing/" aria-current="page">blog</a>
   <a href="/projects/">projects</a>
   <a href="/course-projects/">course projects</a>
   <a href="/playground/">demos</a>
@@ -25,8 +26,96 @@
 
   </header>
   <main id="main">
-  <h1>Blog</h1>
-  <p>Coming soon.</p>
+  <article>
+    <header class="note-title">
+      <h1>Smooth blending of spheres</h1>
+      <time datetime="2024-12">December 2024</time>
+    </header>
+    <div class="prose markdown-content post3-content">
+      <figure>
+        <video controls autoplay muted loop aria-label="Two spheres blending together">
+          <source src="/media/post3/blubblubblub.mp4" type="video/mp4">
+          Your browser does not support the video tag.
+        </video>
+      </figure>
+
+      <h2>SDF basics</h2>
+      <p>A signed distance function gives a number for every point in space:</p>
+      $$
+      \begin{cases}
+      d(\mathbf{p}) > 0 & \text{outside} \\
+      d(\mathbf{p}) = 0 & \text{surface} \\
+      d(\mathbf{p}) < 0 & \text{inside}
+      \end{cases}
+      $$
+      <p>For a sphere with center \(\mathbf{c}\) and radius \(r\),</p>
+      $$
+      d(\mathbf{p}) = \|\mathbf{p} - \mathbf{c}\| - r
+      $$
+
+      <h2>Smooth union</h2>
+      <p>A hard union is just</p>
+      $$
+      d_{union} = \min(d_1, d_2)
+      $$
+      <p>That works, but gives a hard seam. To make the spheres melt together, I use a smooth union:</p>
+      $$
+      h = \operatorname{clamp}\left(0.5 + 0.5\frac{d_2-d_1}{k},\; 0,\; 1\right)
+      $$
+      $$
+      d_{blend} = \operatorname{mix}(d_2, d_1, h) - k\,h(1-h)
+      $$
+      <p>Here \(k\) controls how wide the blend is. Small \(k\) stays close to a hard union. Larger \(k\) gives a softer bridge. As \(k \to 0\),</p>
+      $$
+      \lim_{k \to 0} d_{blend} = \min(d_1,d_2)
+      $$
+
+      <h2>Material interpolation</h2>
+      <p>The material should blend with the geometry. Using the same weight \(h\),</p>
+      $$
+      \text{Mat}_{rgb} = (1-h)\text{Mat}_1 + h\text{Mat}_2
+      $$
+      <p>Otherwise the surface shape is smooth but the shading still breaks.</p>
+
+      <h2>Visualization</h2>
+      <figure>
+        <video controls autoplay muted loop aria-label="The blended field's zero level set">
+          <source src="/media/post3/miniblub.mp4" type="video/mp4">
+          Your browser does not support the video tag.
+        </video>
+      </figure>
+      <p>What you see is the zero level set of the blended field:</p>
+      $$
+      d_{blend}(\mathbf{p}) = 0
+      $$
+      <p>So the middle blob is not a mesh glued between two spheres. It appears because the combined distance field changes shape in the overlap region.</p>
+      <p>A compact way to think about it is</p>
+      $$
+      (d_1,d_2) \rightarrow d_{blend} \rightarrow \{\mathbf{p}: d_{blend}(\mathbf{p})=0\}
+      $$
+      <p>Near one sphere, one field dominates. Near the overlap, both fields matter, and the correction term creates the rounded neck.</p>
+      <p>The same blend weight also tells you where each sphere still has influence:</p>
+      $$
+      h \approx 0 \Rightarrow \text{mostly sphere 1}
+      \qquad
+      h \approx 1 \Rightarrow \text{mostly sphere 2}
+      $$
+      <p>Normals come from the gradient,</p>
+      $$
+      \mathbf{n} = \frac{\nabla d(\mathbf{p})}{\|\nabla d(\mathbf{p})\|}
+      $$
+      <p>so if the field is smooth, the lighting is smooth too.</p>
+      <p>That is basically the whole effect:</p>
+      $$
+      \text{blend the field} + \text{blend the material} + \text{shade with the blended normal}
+      $$
+    </div>
+    <nav class="links endnote" aria-label="After the post">
+      <a href="https://github.com/DimitriChrysafis/Blended-Spheres">Source code</a>
+      <a href="/writing/">All posts</a>
+      <a href="#top">Back to top</a>
+    </nav>
+  </article>
   </main>
 </body>
 </html>

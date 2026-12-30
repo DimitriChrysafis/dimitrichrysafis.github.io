@@ -3,20 +3,21 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Blog | Dimitri Chrysafis</title>
-  <meta name="description" content="Coming soon.">
+  <title>Small physics sim for balls | Dimitri Chrysafis</title>
+  <meta name="description" content="Verlet integration, substeps, position-based collisions and spatial hashing, tuned to look like a drawing.">
   <meta name="author" content="Dimitri Chrysafis">
+  <link rel="canonical" href="https://dimitrichrysafis.github.io/writing/verlet/">
   <link rel="icon" href="/assets/dc.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/assets/type/legacy.css">
-  <meta name="robots" content="noindex">
   <link rel="stylesheet" href="/assets/site.css">
+  <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
 </head>
 <body id="top" class="page">
   <a href="#main" class="skip">Skip to content</a>
   <header class="mast">
     <a href="/">Dimitri Chrysafis</a>
     <nav aria-label="Site">
-  <a href="/writing/" aria-current="true">blog</a>
+  <a href="/writing/" aria-current="page">blog</a>
   <a href="/projects/">projects</a>
   <a href="/course-projects/">course projects</a>
   <a href="/playground/">demos</a>
@@ -25,8 +26,169 @@
 
   </header>
   <main id="main">
-  <h1>Blog</h1>
-  <p>Coming soon.</p>
+  <article>
+    <header class="note-title">
+      <h1>Small physics sim for balls</h1>
+      <time datetime="2026-08">August 2026</time>
+    </header>
+    <div class="prose markdown-content post7-content">
+      <figure>
+        <video controls autoplay muted aria-label="Balls falling and colliding">
+          <source src="/media/post7/initial.mp4" type="video/mp4">
+          Your browser does not support the video tag.
+        </video>
+      </figure>
+      <div class="responsive-embed">
+        <iframe src="https://www.youtube.com/embed/Gz6gZwLvjaw" title="BallDrawer demo video" allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture" allowfullscreen style="height: 28rem"></iframe>
+      </div>
+      <p>The sim runs first. Then each ball gets mapped to a target color, so the final result looks more like a drawing system than a normal physics scene.</p>
+
+      <h2>The pipeline</h2>
+      <p>This is the loop:</p>
+      $$
+      \text{apply forces}
+      \rightarrow
+      \text{Verlet update}
+      \rightarrow
+      \text{substeps}
+      \rightarrow
+      \text{resolve collisions}
+      \rightarrow
+      \text{render}
+      $$
+      <p>The two main ideas are:</p>
+      <ul>
+        <li>Verlet integration for motion</li>
+        <li>Spatial hashing for fast collision checks</li>
+      </ul>
+
+      <h2>Verlet integration</h2>
+      <p>I do not store velocity as the main state. I store current position, previous position, and acceleration.</p>
+      $$
+      \text{state}_t = \{\vec{x}_t,\; \vec{x}_{t-\Delta t},\; \vec{a}_t\}
+      $$
+      <p>Then I step forward with</p>
+      $$
+      \vec{x}_{t+\Delta t} = 2\vec{x}_t - \vec{x}_{t-\Delta t} + \vec{a}_t\Delta t^2
+      $$
+      <p>Read it like this:</p>
+      $$
+      \text{next} = \text{current} + (\text{current} - \text{previous}) + \text{acceleration push}
+      $$
+      <p>So the particle keeps its motion, then acceleration bends it.</p>
+
+      <h3>Why this formula works</h3>
+      <p>Use Taylor expansion forward and backward in time:</p>
+      $$
+      \begin{aligned}
+      \vec{x}(t+\Delta t) &amp;= \vec{x}(t) + \vec{v}(t)\Delta t + \frac12 \vec{a}(t)\Delta t^2 + \mathcal{O}(\Delta t^3) \\
+      \vec{x}(t-\Delta t) &amp;= \vec{x}(t) - \vec{v}(t)\Delta t + \frac12 \vec{a}(t)\Delta t^2 + \mathcal{O}(\Delta t^3)
+      \end{aligned}
+      $$
+      <p>Add them and the velocity terms cancel. That gives the Verlet step.</p>
+      <p>If I need velocity anyway, I estimate it with</p>
+      $$
+      \vec{v}_t \approx \frac{\vec{x}_t - \vec{x}_{t-\Delta t}}{\Delta t}
+      $$
+      <p>That is enough for damping-type behavior.</p>
+
+      <h2>Why I use substeps</h2>
+      <p>One big frame step is too risky. Particles can tunnel through each other or through walls. So I split each frame into smaller physics steps.</p>
+      $$
+      \Delta T_{frame} = \frac{1}{60}
+      \qquad
+      N = 8
+      \qquad
+      \Delta t = \frac{\Delta T_{frame}}{N}
+      $$
+      <p>Diagram:</p>
+      $$
+      \text{one frame}
+      \rightarrow
+      \underbrace{\Delta t + \Delta t + \Delta t + \cdots + \Delta t}_{8\ \text{substeps}}
+      $$
+      <p>Smaller steps make the solver much more stable. Roughly, I want each move to stay smaller than a ball radius:</p>
+      $$
+      |\Delta \vec{x}|_{max} < r_{particle}
+      $$
+
+      <h2>Collision response</h2>
+      <p>I treat collisions as a position-fixing problem. For two balls \(i\) and \(j\):</p>
+      $$
+      \vec{\delta}_{ij} = \vec{x}_j - \vec{x}_i,
+      \qquad
+      d_{ij} = \|\vec{\delta}_{ij}\|
+      $$
+      <p>If the distance is too small, they overlap:</p>
+      $$
+      C(\vec{x}_i, \vec{x}_j) = d_{ij} - (r_i + r_j) < 0
+      $$
+      <p>Then I push them apart along the collision normal:</p>
+      $$
+      \hat{n} = \frac{\vec{\delta}_{ij}}{d_{ij}}
+      $$
+      <p>The penetration depth is</p>
+      $$
+      P = (r_i + r_j) - d_{ij}
+      $$
+      <p>For equal-mass particles, I split the correction evenly:</p>
+      $$
+      \Delta \vec{x}_i = -\frac{P}{2}\hat{n},
+      \qquad
+      \Delta \vec{x}_j = +\frac{P}{2}\hat{n}
+      $$
+      <p>Picture:</p>
+      $$
+      \circ\!\!\!\!\!\circ
+      \quad \Longrightarrow \quad
+      \circ \qquad \circ
+      $$
+      <p>It is simple, but it is stable, and that matters more here.</p>
+
+      <h2>Spatial hashing</h2>
+      <p>Checking every ball against every other ball is too slow. That is</p>
+      $$
+      \mathcal{O}(N^2)
+      $$
+      <p>So I bucket particles into a grid first.</p>
+      <h3>Grid cell size</h3>
+      $$
+      \mathcal{G}_{size} = 2r_{max} + \varepsilon
+      $$
+      <h3>Hash from world space to grid space</h3>
+      $$
+      H(x,y) = \left( \left\lfloor \frac{x}{\mathcal{G}_{size}} \right\rfloor, \left\lfloor \frac{y}{\mathcal{G}_{size}} \right\rfloor \right)
+      $$
+      <p>So every particle lands in one cell. Then I only search nearby cells.</p>
+      <p>Diagram:</p>
+      $$
+      \begin{matrix}
+      (u-1,v+1) &amp; (u,v+1) &amp; (u+1,v+1) \\
+      (u-1,v)   &amp; (u,v)   &amp; (u+1,v)   \\
+      (u-1,v-1) &amp; (u,v-1) &amp; (u+1,v-1)
+      \end{matrix}
+      $$
+      <p>For a particle in cell \((u,v)\), I only test against particles in this \(3 \times 3\) neighborhood:</p>
+      $$
+      S_{local} = \bigcup_{i=-1}^{1} \bigcup_{j=-1}^{1} \text{Cell}(u+i, v+j)
+      $$
+      <p>That is the difference between unusable and fast enough.</p>
+
+      <h2>What mattered most</h2>
+      <p>This was not meant to be a perfect physics engine. It was meant to be:</p>
+      <ul>
+        <li>stable</li>
+        <li>fast enough for lots of balls</li>
+        <li>easy to tune visually</li>
+      </ul>
+      <p>Verlet gives smooth motion. Substeps keep it from blowing up. Position projection keeps overlaps clean. Spatial hashing keeps it fast. That was enough to make the demos work.</p>
+    </div>
+    <nav class="links endnote" aria-label="After the post">
+      <a href="https://github.com/DimitriChrysafis/BallDrawer">Source code</a>
+      <a href="/writing/">All posts</a>
+      <a href="#top">Back to top</a>
+    </nav>
+  </article>
   </main>
 </body>
 </html>

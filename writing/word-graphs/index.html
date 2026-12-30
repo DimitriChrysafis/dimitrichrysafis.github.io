@@ -3,12 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Blog | Dimitri Chrysafis</title>
-  <meta name="description" content="Coming soon.">
+  <title>Word graphs | Dimitri Chrysafis</title>
+  <meta name="description" content="A graph where nodes are words and edges connect words that differ by exactly one letter.">
   <meta name="author" content="Dimitri Chrysafis">
+  <link rel="canonical" href="https://dimitrichrysafis.github.io/writing/word-graphs/">
   <link rel="icon" href="/assets/dc.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/assets/type/legacy.css">
-  <meta name="robots" content="noindex">
   <link rel="stylesheet" href="/assets/site.css">
 </head>
 <body id="top" class="page">
@@ -16,7 +16,7 @@
   <header class="mast">
     <a href="/">Dimitri Chrysafis</a>
     <nav aria-label="Site">
-  <a href="/writing/" aria-current="true">blog</a>
+  <a href="/writing/" aria-current="page">blog</a>
   <a href="/projects/">projects</a>
   <a href="/course-projects/">course projects</a>
   <a href="/playground/">demos</a>
@@ -25,8 +25,87 @@
 
   </header>
   <main id="main">
-  <h1>Blog</h1>
-  <p>Coming soon.</p>
+  <article>
+    <header class="note-title">
+      <h1>Word graphs</h1>
+      <time datetime="2025-01">January 2025</time>
+    </header>
+    <div class="prose markdown-content post5-content">
+      <h2>Demo with 3-letter words (scroll to zoom)</h2>
+      <p>Wait at least a minute to open and let the graph move. Scroll to zoom in and click to drag nodes.</p>
+      <iframe src="/media/post5/html/3.html" title="Word graph, words of length 3" style="height: 44rem"></iframe>
+
+      <h2>Click below for each word length</h2>
+      <div class="links">
+        <a href="/media/post5/html/2.html">Length 2</a>
+        <a href="/media/post5/html/3.html">Length 3</a>
+        <a href="/media/post5/html/4.html">Length 4</a>
+        <a href="/media/post5/html/5.html">Length 5</a>
+        <a href="/media/post5/html/6.html">Length 6</a>
+        <a href="/media/post5/html/7.html">Length 7</a>
+        <a href="/media/post5/html/8.html">Length 8</a>
+        <a href="/media/post5/html/9.html">Length 9</a>
+        <a href="/media/post5/html/10.html">Length 10</a>
+        <a href="/media/post5/html/11.html">Length 11</a>
+        <a href="/media/post5/html/12.html">Length 12</a>
+        <a href="/media/post5/html/13.html">Length 13</a>
+        <a href="/media/post5/html/14.html">Length 14</a>
+        <a href="/media/post5/html/15.html">Length 15</a>
+      </div>
+
+      <h2>Goal</h2>
+      <ul>
+        <li>Make a graph where nodes represent words and edges represent words that differ by exactly one letter.</li>
+        <li>Find key metrics, like the word with the highest degree (the &ldquo;giga word&rdquo;).</li>
+        <li>Detect communities within the graph based on modularity.</li>
+        <li>Cool visualization.</li>
+      </ul>
+      <p>Raw images and the full data with words of highest degree are in <a href="https://github.com/DimitriChrysafis/word-graphs/blob/main/README.md">the repo</a> and in <a href="/media/post5/BIG.txt">BIG.txt</a>.</p>
+
+      <h2>Chains</h2>
+      <h3>Set 3</h3>
+      <p>bad &rarr; bag &rarr; bah &rarr; ban &rarr; bap &rarr; bar &rarr; bat &rarr; bay &rarr; bed &rarr; bid &rarr; bod &rarr; bud &rarr; cad &rarr; dad &rarr; fad &rarr; gad &rarr; had &rarr; lad &rarr; mad &rarr; pad &rarr; rad &rarr; sad &rarr; tad &rarr; wad</p>
+      <h3>Set 4</h3>
+      <p>bags &rarr; bans &rarr; baps &rarr; bars &rarr; bass &rarr; bats &rarr; bays &rarr; begs &rarr; bigs &rarr; bogs &rarr; bugs &rarr; dags &rarr; fags &rarr; gags &rarr; hags &rarr; jags &rarr; lags &rarr; mags &rarr; nags &rarr; rags &rarr; sags &rarr; tags &rarr; wags</p>
+      <h3>Set 5</h3>
+      <p>backs &rarr; balks &rarr; banks &rarr; barks &rarr; basks &rarr; becks &rarr; bucks &rarr; hacks &rarr; jacks &rarr; lacks &rarr; macks &rarr; packs &rarr; racks &rarr; sacks &rarr; tacks &rarr; wacks &rarr; yacks</p>
+      <h3>Set 6</h3>
+      <p>bagged &rarr; banged &rarr; barged &rarr; begged &rarr; bigged &rarr; bogged &rarr; bugged &rarr; fagged &rarr; gagged &rarr; jagged &rarr; lagged &rarr; nagged &rarr; ragged &rarr; sagged &rarr; tagged &rarr; wagged</p>
+      <h3>Set 7</h3>
+      <p>bagging &rarr; banging &rarr; barging &rarr; begging &rarr; bigging &rarr; bogging &rarr; bugging &rarr; fagging &rarr; gagging &rarr; lagging &rarr; nagging &rarr; ragging &rarr; sagging &rarr; tagging &rarr; wagging</p>
+      <h3>Set 8</h3>
+      <p>battered &rarr; batterer &rarr; bettered &rarr; buttered &rarr; mattered &rarr; nattered &rarr; pattered &rarr; tattered</p>
+      <h3>Set 9</h3>
+      <p>battering &rarr; bettering &rarr; buttering &rarr; mattering &rarr; nattering &rarr; pattering</p>
+      <h3>Set 10</h3>
+      <p>antagonise &rarr; antagonism &rarr; antagonist &rarr; antagonize</p>
+      <h3>Set 11</h3>
+      <p>nationalise &rarr; nationalism &rarr; nationalist &rarr; nationalize &rarr; rationalise</p>
+      <h3>Set 12</h3>
+      <p>breathalysed &rarr; breathalyser &rarr; breathalyses &rarr; breathalyzed</p>
+      <h3>Set 13</h3>
+      <p>individualise &rarr; individualism &rarr; individualist &rarr; individualize</p>
+      <h3>Set 14</h3>
+      <p>psychoanalyses &rarr; psychoanalysis &rarr; psychoanalysts &rarr; psychoanalyzes</p>
+      <h3>Set 15</h3>
+      <p>nationalisation &rarr; nationalization &rarr; rationalisation</p>
+      <h3>Set 16</h3>
+      <p>internationalise &rarr; internationalism &rarr; internationalist &rarr; internationalize</p>
+      <h3>Set 17</h3>
+      <p>compartmentalised &rarr; compartmentalises &rarr; compartmentalized</p>
+      <h3>Set 18</h3>
+      <p>compartmentalising &rarr; compartmentalizing</p>
+      <h3>Set 19</h3>
+      <p>professionalisation &rarr; professionalization</p>
+      <h3>Set 20</h3>
+      <p>institutionalisation &rarr; institutionalization</p>
+    </div>
+    <nav class="links endnote" aria-label="After the post">
+      <a href="https://github.com/DimitriChrysafis/word-graphs">Source code</a>
+      <a href="/writing/">All posts</a>
+      <a href="#top">Back to top</a>
+    </nav>
+  </article>
   </main>
 </body>
 </html>
