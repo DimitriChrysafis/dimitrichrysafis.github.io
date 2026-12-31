@@ -1,0 +1,30 @@
+name: Refresh contribution counts
+on:
+  schedule:
+    - cron: "7,17,27,37,47,57 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency: refresh-counts
+
+jobs:
+  refresh:
+    if: github.repository == 'DimitriChrysafis/dimitrichrysafis.github.io' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/scripts
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - id: counts
+        run: python3 .github/scripts/update_counts.py --publish
+      - name: Rebuild Pages after a bot commit or a manual refresh
+        if: steps.counts.outputs.updated == 'true' || github.event_name == 'workflow_dispatch'
+        run: gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
